@@ -187,7 +187,6 @@ let s = createState(getRunConfig()),
 let runId = crypto.randomUUID();
 let frameRequest: number | undefined;
 let preview = getRunConfig();
-let previewUntil = 0;
 let dashQueued = false;
 function requestFrame() {
   if (!loaded || document.hidden || frameRequest !== undefined) return;
@@ -677,17 +676,20 @@ const chaseHUD = new ChaseHUD(arena, () => {
 });
 let orbitPointer: number | undefined;
 let orbitX = 0;
+let orbitY = 0;
 arena.addEventListener("pointerdown", (event) => {
   if (s.phase !== "playing" || event.button !== 0 || event.target !== scene?.renderer.domElement ||
     (event.pointerType === "touch" && joystickId === null)) return;
   orbitPointer = event.pointerId;
   orbitX = event.clientX;
+  orbitY = event.clientY;
   arena.setPointerCapture(event.pointerId);
 });
 arena.addEventListener("pointermove", (event) => {
   if (event.pointerId !== orbitPointer || s.phase !== "playing") return;
-  scene.camera.heading -= (event.clientX - orbitX) * 0.007;
+  scene.camera.orbit(event.clientX - orbitX, event.clientY - orbitY);
   orbitX = event.clientX;
+  orbitY = event.clientY;
 });
 arena.addEventListener("lostpointercapture", (event) => {
   if (event.pointerId === orbitPointer) orbitPointer = undefined;
@@ -1282,9 +1284,15 @@ function renderResult() {
 }
 function loop(now: number) {
   frameRequest = undefined;
+  const inMenu = app.classList.contains("in-menu");
+  const animatePreview = inMenu && menu.isHome() && !scene.reduced;
+  // Keep the depot machinery running at roughly 30 fps while the home screen is visible.
+  if (animatePreview && !coop.active && last && now - last < 32) {
+    requestFrame();
+    return;
+  }
   const dt = last === 0 ? 0 : Math.min(0.05, (now - last) / 1000);
   last = now;
-  const inMenu = app.classList.contains("in-menu");
   const m = toWorld({
     x:
       Number(keys.has("KeyD") || keys.has("ArrowRight")) -
@@ -1327,7 +1335,6 @@ function loop(now: number) {
     persistRun();
   // Static solo scenes need another frame only after an explicit change.
   // Co-op keeps presenting network updates while its local menu is open.
-  const animatePreview = inMenu && menu.isHome() && !scene.reduced && now < previewUntil;
   if (coop.active || s.phase === "playing" || animatePreview) requestFrame();
   else last = 0;
 }
@@ -1546,7 +1553,6 @@ el("language").addEventListener("click", toggleLanguage);
 const menu = setupMenu({
   preview: () => {
     preview = getRunConfig();
-    previewUntil = performance.now() + 12000;
     requestFrame();
   },
   start,

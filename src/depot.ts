@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import type { RobotId, StageId } from "./progression";
 import { ContactShadows } from "./ground-fx";
-import { bunting, groundCover, type Horizon } from "./skyline";
+import type { Horizon } from "./skyline";
+import { bunting, groundCover } from "./yard-models";
 
 /** The title screen shares the game's loaded assets, never a live or saved run. */
 export class Depot {
@@ -13,7 +14,7 @@ export class Depot {
   private sun = new THREE.DirectionalLight(0xffe4b8, 3.65);
   private fill = new THREE.HemisphereLight(0xfffaff, 0xf6ac76, 1.1);
   private floor: THREE.MeshStandardMaterial;
-  private fog = new THREE.Fog(0xffca8c, 6, 65);
+  private fog = new THREE.Fog(0xffca8c, 6, 80);
   private time = 0;
 
   constructor(game: THREE.Scene, floor: THREE.Mesh, instantiate: (name: string) => THREE.Group) {
@@ -92,8 +93,7 @@ export class Depot {
     this.camera.lookAt(x, portrait ? 1.05 - 0.069 * z : 1, 0);
     this.camera.updateProjectionMatrix();
     if (horizon.parent !== this.scene) this.scene.add(horizon);
-    horizon.position.set(0, 0, 0);
-    horizon.setNight(night);
+    horizon.update(this.camera, this.time, night);
     this.fog.color.setHex(night ? 0x29385d : 0xffcf98);
     this.floor.color.setHex(night ? 0x7887be : 0xe9c4a9);
     this.sun.color.setHex(night ? 0xa0bdff : 0xffe6bd);

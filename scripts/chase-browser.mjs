@@ -28,10 +28,11 @@ try {
   assert.ok(combo.player.z < -6 && combo.kills >= 2);
   await desktop.mouse.move(420, 300);
   await desktop.mouse.down();
-  await desktop.mouse.move(640, 300, { steps: 6 });
+  await desktop.mouse.move(640, 220, { steps: 6 });
   await desktop.mouse.up();
   const turn = await read(desktop);
   assert.ok(Math.abs(turn.world.camera.heading + 1.54) < 0.01);
+  assert.ok(Math.abs(turn.world.camera.tilt + 0.208) < 0.01);
   await desktop.keyboard.down("KeyW");
   await desktop.keyboard.press("Space");
   await desktop.waitForFunction(() => window.__JUNK_MAGNET__.snapshot().player.x > 5, null, { timeout: 2000 });
@@ -72,9 +73,11 @@ try {
     const camera = { id: 3, x: viewport.width * 0.65, y: viewport.height * 0.5 };
     await touch("touchStart", [stick, camera]);
     camera.x -= 72;
+    camera.y += 58;
     await touch("touchMove", [stick, camera]);
     await touch("touchEnd", []);
     await page.waitForFunction(() => window.__JUNK_MAGNET__.snapshot().world.camera.heading > 0.4, null, { timeout: 2000 });
+    assert.ok((await read(page)).world.camera.tilt > 0.13);
     await page.close();
     console.log("PASS simultaneous touch steering, dash and orbit at " + viewport.width);
   }

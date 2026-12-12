@@ -40,6 +40,12 @@ try {
       scene.render(state, 0);
       const active = scene.diagnostics();
       const pulseMesh = scene.pulse.children.every((child) => child.isMesh);
+      // Measure the widest rendered segment. The beam narrows near its tips.
+      const beam = scene.pulseBeam;
+      const { array } = beam.instanceMatrix;
+      let diameter = 0;
+      for (let i = 0; i < beam.count * 16; i += 16)
+        diameter = Math.max(diameter, 2 * Math.hypot(array[i], array[i + 1], array[i + 2]));
       scene.render(state, 0);
       const paused = scene.diagnostics();
       scene.render(state, 0.4);
@@ -79,12 +85,14 @@ try {
         stableGeometry: memory === after.geometries,
         cleared: cleared.attackFx,
         pulseMesh,
+        diameter,
       };
     }, quality);
     assert.equal(result.pulseMesh, true);
     assert.equal(result.active.attackFx.shotTrails, 3);
     assert.equal(result.active.attackFx.pulseVisible, true);
-    assert.equal(result.active.attackFx.pulseWidth, 0.28);
+    assert.equal(result.active.attackFx.pulseWidth, 0.15);
+    assert.ok(Math.abs(result.diameter - result.active.attackFx.pulseWidth) < 0.005);
     assert.deepEqual(
       result.paused.attackFx,
       result.active.attackFx,

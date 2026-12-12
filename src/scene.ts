@@ -1,7 +1,8 @@
 import type { PartnerState } from "./coop-session";
 import * as THREE from "three";
 import { ChaseCamera } from "./chase";
-import { Horizon, groundCover } from "./skyline";
+import { Horizon } from "./skyline";
+import { groundCover } from "./yard-models";
 import { ContactShadows, TreadEffects } from "./ground-fx";
 import { Depot } from "./depot";
 import { RobotRig } from "./robot-rig";
@@ -28,7 +29,7 @@ import {
   ENTITY_LIMITS,
 } from "./simulation";
 
-import { CHUNK_SIZE, getChunkProps, type YardProp } from "./world";
+import { CHUNK_SIZE, getChunkProps, isLandmark, type YardProp } from "./world";
 import {
   getGraphicsQuality,
   graphicsProfile,
@@ -61,7 +62,7 @@ const LOOKS: Record<
 > = {
   yard: {
     background: 0xffcd98,
-    fog: [10, 68],
+    fog: [10, 84],
     sky: 0xf5f8ed,
     ground: 0x806247,
     fill: 0.76,
@@ -76,7 +77,7 @@ const LOOKS: Record<
   },
   night: {
     background: 0x263555,
-    fog: [11, 62],
+    fog: [11, 76],
     sky: 0x6a82bb,
     ground: 0x111a29,
     fill: 0.8,
@@ -385,6 +386,7 @@ export class YardScene {
   clock = 0;
   chunkKey = "";
   private tireStacks: YardProp[] = [];
+  private structures: YardProp[] = [];
   private tireBatches: THREE.InstancedMesh[] = [];
   salvageBatch!: THREE.InstancedMesh;
   salvageRims!: THREE.InstancedMesh;
@@ -610,10 +612,10 @@ export class YardScene {
     );
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(7, 7);
+    texture.repeat.set(11, 11);
     texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
     this.floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(140, 140),
+      new THREE.PlaneGeometry(220, 220),
       new THREE.MeshStandardMaterial({
         map: texture,
         color: 0xe9c4a9,
@@ -1087,12 +1089,15 @@ export class YardScene {
     const transform = new THREE.Object3D();
     this.barrelAppearances = [];
     this.tireStacks = [];
+    this.structures = [];
     let piles = 0,
       markings = 0;
     for (let dx = -1; dx <= 1; dx++)
       for (let dz = -1; dz <= 1; dz++) {
         for (const prop of getChunkProps(cx + dx, cz + dz)) {
-          if (prop.kind === "tires") {
+          if (isLandmark(prop)) {
+            this.structures.push(prop);
+          } else if (prop.kind === "tires") {
             this.tireStacks.push(prop);
           } else {
             const height = 0.55 + prop.height * 0.25;
@@ -1162,7 +1167,7 @@ export class YardScene {
     return {
       frames: this.frames,
       previewRobot: this.horizon.parent === this.scene ? undefined : this.depot.visibleRobot,
-      camera: { x: this.robot.position.x, z: this.robot.position.z, heading: this.camera.heading },
+      camera: { x: this.robot.position.x, z: this.robot.position.z, heading: this.camera.heading, tilt: this.camera.tilt },
       chunks: 9,
       drones: { local: this.droneVisible, partner: this.partnerDroneVisible },
       renderedEnemies: this.renderedEnemies,
@@ -1331,9 +1336,8 @@ export class YardScene {
     this.frames++;
     if (this.horizon.parent !== this.scene) this.scene.add(this.horizon);
     const { x, z } = s.player;
-    this.horizon.position.set(x - 2 * Math.sin(x / 12), 0, z - 2 * Math.sin(z / 12));
-    this.horizon.setNight(s.config.stage === "night");
     this.camera.follow(s, this.reduced);
+    this.horizon.update(this.camera, this.reduced ? 0 : s.time, s.config.stage === "night", s.player);
     this.projection.multiplyMatrices(
       this.camera.projectionMatrix,
       this.camera.matrixWorldInverse,
@@ -1382,6 +1386,7 @@ export class YardScene {
     this.tracks.update(s, this.robot, this.reduced);
     this.shadows.mesh.count = 0;
     this.shadows.tracks(x, z, this.robot.rotation.y);
+    for (const prop of this.structures) this.shadows.add(prop.x, prop.z, prop.radius * 3.38);
     for (const prop of this.tireStacks) this.shadows.add(prop.x, prop.z, 2.6);
     for (const prop of this.barrelAppearances) this.shadows.add(prop.x, prop.z, 2.6);
     for (const p of s.discovery.points) this.shadows.add(p.x, p.z, 2.3);
@@ -1720,6 +1725,7 @@ export class YardScene {
   }
   clear() {
     this.camera.heading = 0;
+    this.camera.tilt = 0;
     this.tracks.clear();
     this.robot?.rotation.set(0, Math.PI, 0);
     this.drone.clear();

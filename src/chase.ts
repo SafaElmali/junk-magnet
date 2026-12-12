@@ -9,6 +9,7 @@ export function toWorld(input: Vec, yaw: number): Vec {
 
 export class ChaseCamera extends THREE.PerspectiveCamera {
   heading = 0;
+  tilt = 0;
   constructor() {
     super(60, 1, 0.12, 110);
     this.rotation.order = "YXZ";
@@ -18,13 +19,21 @@ export class ChaseCamera extends THREE.PerspectiveCamera {
     this.fov = aspect < 1 ? 69 : 60;
     this.updateProjectionMatrix();
   }
+  orbit(dx: number, dy: number) {
+    this.heading -= dx * 0.007;
+    this.tilt = THREE.MathUtils.clamp(this.tilt + dy * 0.0026, -0.275, 0.39);
+  }
   follow(state: State, reduced: boolean) {
     const portrait = this.aspect < 1;
     const age = state.dash ? state.time - state.dash.started : Infinity;
     const boost = reduced ? 0 : Math.sin(Math.min(1, age / 0.46) * Math.PI);
-    const offset = toWorld({ x: 0, z: (portrait ? 10.2 : 8.25) + boost * 0.86 }, this.heading);
-    this.position.set(state.player.x + offset.x, portrait ? 6.4 : 4.55, state.player.z + offset.z);
-    this.rotation.set(portrait ? -0.324 : -0.237, this.heading, 0);
+    // Orbit about the robot's body to keep it framed while looking up at machinery.
+    const boom = (portrait ? 10.2 : 8.25) + boost * 0.86;
+    const lift = portrait ? 5.4 : 3.55;
+    const sin = Math.sin(this.tilt), cos = Math.cos(this.tilt);
+    const offset = toWorld({ x: 0, z: boom * cos - lift * sin }, this.heading);
+    this.position.set(state.player.x + offset.x, 1 + lift * cos + boom * sin, state.player.z + offset.z);
+    this.rotation.set((portrait ? -0.324 : -0.237) - this.tilt, this.heading, 0);
     this.updateMatrixWorld();
   }
 }
