@@ -79,13 +79,13 @@ window.fixture={scene,prepare,drive,calls};</script>`,
       const a0 = angles(),
         o0 = offsets();
       // Pull away: the belts and wheels roll and the body rocks back.
-      f.drive(s, 4, { x: 0, z: 1 });
+      f.drive(s, 4, { x: 0, z: -1 });
       const pitch = rig.pitch;
-      f.drive(s, 16, { x: 0, z: 1 });
+      f.drive(s, 16, { x: 0, z: -1 });
       const a1 = angles(),
         o1 = offsets();
       // Pivot on the spot: face the other way without moving.
-      s.facing = { x: 0, z: -1 };
+      s.facing = { x: 0, z: 1 };
       const o2 = offsets();
       f.drive(s, 3, { x: 0, z: 0 });
       const o3 = offsets();
@@ -227,16 +227,14 @@ window.fixture={scene,prepare,drive,calls};</script>`,
         { viewport: { width, height }, locale, hasTouch: width < 900, isMobile: width < 900 },
         progress(),
       );
-      // Pilot card (compact layouts show only the portrait, or hide the card).
+      // The live 3D preview and the character panel must agree.
       assert.equal(await page.locator("#menu-pilot-name").textContent(), "MAGNA");
       assert.equal(await page.locator("#menu-weapon").textContent(), copy[lang].weapon);
       assert.equal(await page.locator("#menu-pilot-copy").textContent(), copy[lang].description);
-      assert.ok(
-        (await page.locator(".pilot-art img").getAttribute("src")).endsWith("/robots/magna.png"),
-      );
+      await page.waitForFunction(() => window.__JUNK_MAGNET__.snapshot().world.previewRobot === "magna");
       await images(page, "#intro img");
       assert.deepEqual(
-        await overflow(page, ".pilot-card, .pilot-card h3, .pilot-card p, .pilot-weapon, #menu-robots"),
+        await overflow(page, ".pilot-card, .pilot-card h3, .pilot-weapon, #menu-robots"),
         [],
         `${tag} pilot card`,
       );

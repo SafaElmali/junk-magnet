@@ -133,8 +133,8 @@ export const locales: Record<string, Record<string, string>> = {
     "AUTO ATTACK": "AUTOMATISCHER ANGRIFF",
     Upgrade: "Verbessern",
     Recover: "Erholen",
-    "WASD / arrow keys, or drag anywhere in the yard.":
-      "WASD / Pfeiltasten oder ziehe an einer beliebigen Stelle im Spielfeld.",
+    "Move with WASD, arrows or touch. Drag the mouse or a second finger to turn. Dash with Space or the Dash button.":
+      "Mit WASD, Pfeilen oder per Touch bewegen. Zum Drehen mit der Maus oder einem zweiten Finger ziehen. Schub per Leertaste oder Schub-Taste.",
     "Get near silver scrap. It joins your orbit and attacks automatically.":
       "Nähere dich silbernem Schrott. Er schließt sich deinem Orbit an und greift automatisch an.",
     "Scrap fires at the nearest enemy automatically. Collect wreckage to reload.":
@@ -382,8 +382,8 @@ export const locales: Record<string, Record<string, string>> = {
     "AUTO ATTACK": "ATTAQUE AUTOMATIQUE",
     Upgrade: "Améliorer",
     Recover: "Récupérer",
-    "WASD / arrow keys, or drag anywhere in the yard.":
-      "Utilise WASD / les flèches, ou fais glisser ton doigt sur le terrain.",
+    "Move with WASD, arrows or touch. Drag the mouse or a second finger to turn. Dash with Space or the Dash button.":
+      "Avance avec WASD, les flèches ou au toucher. Fais glisser la souris ou un second doigt pour tourner. Lance une ruée avec Espace ou Ruée.",
     "Get near silver scrap. It joins your orbit and attacks automatically.":
       "Approche-toi de la ferraille argentée. Elle rejoint ton orbite et attaque automatiquement.",
     "Scrap fires at the nearest enemy automatically. Collect wreckage to reload.":
@@ -629,8 +629,8 @@ export const locales: Record<string, Record<string, string>> = {
     "AUTO ATTACK": "ATAQUE AUTOMÁTICO",
     Upgrade: "Mejorar",
     Recover: "Recuperarse",
-    "WASD / arrow keys, or drag anywhere in the yard.":
-      "Usa WASD / flechas o arrastra en cualquier punto del terreno.",
+    "Move with WASD, arrows or touch. Drag the mouse or a second finger to turn. Dash with Space or the Dash button.":
+      "Muévete con WASD, las flechas o el dedo. Arrastra el ratón o un segundo dedo para girar. Pulsa Espacio o Impulso para acelerar.",
     "Get near silver scrap. It joins your orbit and attacks automatically.":
       "Acércate a la chatarra plateada. Se une a tu órbita y ataca automáticamente.",
     "Scrap fires at the nearest enemy automatically. Collect wreckage to reload.":
@@ -877,8 +877,8 @@ export const locales: Record<string, Record<string, string>> = {
     "AUTO ATTACK": "ATAQUE AUTOMÁTICO",
     Upgrade: "Melhorar",
     Recover: "Recuperar",
-    "WASD / arrow keys, or drag anywhere in the yard.":
-      "Use WASD / setas ou arraste em qualquer ponto do terreno.",
+    "Move with WASD, arrows or touch. Drag the mouse or a second finger to turn. Dash with Space or the Dash button.":
+      "Mova-se com WASD, setas ou toque. Arraste o mouse ou um segundo dedo para girar. Use Espaço ou Arrancada para avançar.",
     "Get near silver scrap. It joins your orbit and attacks automatically.":
       "Aproxime-se da sucata prateada. Ela entra na sua órbita e ataca automaticamente.",
     "Scrap fires at the nearest enemy automatically. Collect wreckage to reload.":

@@ -142,8 +142,8 @@ export const turkish: Record<string, string> = {
   "AUTO ATTACK": "OTOMATİK SALDIRI",
   Upgrade: "Geliştirme",
   Recover: "Toparlanma",
-  "WASD / arrow keys, or drag anywhere in the yard.":
-    "WASD / ok tuşlarını kullan veya alanda parmağını sürükle.",
+  "Move with WASD, arrows or touch. Drag the mouse or a second finger to turn. Dash with Space or the Dash button.":
+    "WASD, oklar veya dokunarak ilerle. Fareyi veya ikinci parmağını sürükleyerek dön. Boşluk veya Atıl ile hızlan.",
   "Get near silver scrap. It joins your orbit and attacks automatically.":
     "Gümüş hurdalara yaklaş. Yörüngene katılıp otomatik saldırırlar.",
   "Scrap fires at the nearest enemy automatically. Collect wreckage to reload.":

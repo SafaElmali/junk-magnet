@@ -4,6 +4,19 @@
 
 ## Survive and build
 
+The camera follows your robot. Move with WASD, the arrow keys or a touch drag. Rotate the view by dragging the mouse or moving a second finger while steering. The radar turns with the camera. Red dots are enemies, squares are stations, and the red arrow warns you when an enemy closes in from behind.
+
+Press **Space** or tap **Dash** to ram through a group in solo play. Your robot commits to its heading, briefly shrugs off damage and pulls in nearby scrap and energy. Hit two different enemies in one dash to go again immediately. Otherwise the dash recharges in three seconds. Tire stacks and barrels still block your path.
+
+![Magnetic dash through the opening swarm](screenshots/dash.webp)
+
+<details>
+<summary>See the controls and other views</summary>
+
+[Depot](screenshots/depot.webp) · [Continue a run](screenshots/continue.webp) · [Controls](screenshots/controls.webp) · [The Scrapyard](screenshots/yard.webp) · [Night Shift](screenshots/night.webp) · [Phone menu](screenshots/phone-depot.webp) · [Touch controls](screenshots/phone-yard.webp)
+
+</details>
+
 Your orbit fires automatically at nearby enemies. Silver wreckage replenishes ammunition, and a close-range magnetic pulse keeps attacking when the orbit is empty. Collect blue energy nuts for XP and choose an upgrade each time you level up. Enemy pressure grows the longer you survive.
 
 The ability guide in the main menu explains all seventeen abilities and their ranks: six weapons, eight support upgrades, including the three drone roles, and three repeatable supplies. Browsing it does not change your build. In solo, upgrade selection pauses combat; use a click, tap, keys 1–3, or arrow keys and Enter to choose. Co-op continues while upgrades are pending.

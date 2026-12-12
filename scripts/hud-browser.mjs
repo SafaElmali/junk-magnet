@@ -40,6 +40,12 @@ try {
         pause: rect("#pause"),
         launchButtons: document.querySelectorAll("#launch").length,
         health: rect(".health-track"),
+        xp: rect(".top-progress"),
+        timer: rect(".timer-panel"),
+        kills: rect(".salvage-panel"),
+        radar: rect("#radar"),
+        dash: rect("#dash"),
+        drone: rect(".drone-control"),
         timerFont: getComputedStyle(document.querySelector("#timer")).fontSize,
         visibleControls: [...document.querySelectorAll(".masthead button")]
           .filter((b) => b.getBoundingClientRect().width)
@@ -53,9 +59,16 @@ try {
     assert.deepEqual(layout.visibleControls, ["pause"]);
     assert.equal(layout.footer, "none");
     assert.equal(layout.lowerHud, 0);
-    assert.ok(parseFloat(layout.timerFont) <= 22);
+    assert.ok(parseFloat(layout.timerFont) >= 22);
     assert.equal(layout.launchButtons, 0);
-    assert.ok(layout.health.width <= 60 && layout.health.height <= 7);
+    assert.ok(layout.health.width >= 80 && layout.health.height >= 10);
+    assert.ok(layout.health.bottom <= layout.xp.y);
+    assert.ok(layout.health.right < layout.timer.x);
+    assert.ok(layout.timer.right < layout.kills.x);
+    assert.ok(layout.kills.right < layout.pause.x);
+    assert.ok(layout.radar.width >= 64 && layout.radar.height === layout.radar.width);
+    assert.ok(layout.dash.width >= 48 && layout.dash.height >= 48);
+    assert.ok(layout.drone.right < layout.dash.x || layout.drone.bottom < layout.dash.y);
     await page.screenshot({
       path: `.impeccable/review/compact-hud-${width}.png`,
     });

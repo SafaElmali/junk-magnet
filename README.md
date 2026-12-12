@@ -31,6 +31,8 @@ Open [localhost:5184/play/](http://127.0.0.1:5184/play/) and choose **Play**. Th
 | Action | Control |
 | --- | --- |
 | Move | WASD, arrow keys, or drag on touch screens |
+| Rotate the camera | Drag with the mouse or a second finger while steering |
+| Magnetic dash (solo) | Space or the Dash button. Hit two enemies to recharge immediately |
 | Attack | Automatic — collect scrap to reload |
 | Choose an upgrade | Click, tap, or keys 1–3 |
 | Reroll or banish a choice | R or X, or the buttons on the level-up sheet |

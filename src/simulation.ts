@@ -143,6 +143,8 @@ export type State = {
   player: Vec;
   aim: Vec;
   facing: Vec;
+  /** Absent until the first dash, including on runs saved before it was introduced. */
+  dash?: { started: number; ready: number; hitIds: number[] };
   hp: number;
   scrap: number;
   xp: number;
@@ -369,7 +371,7 @@ export function createState(config: RunConfig = DEFAULT_RUN_CONFIG): State {
     openingRemaining: OPENING_DURATION,
     player: { x: 0, z: 0 },
     aim: { x: 0, z: 1 },
-    facing: { x: 0, z: 1 },
+    facing: { x: 0, z: -1 },
     hp: 100,
     scrap: Math.min(MAX_SCRAP, Math.max(0, Math.floor(config.startingScrap || 0))),
     xp: 0,
@@ -444,8 +446,11 @@ export function createState(config: RunConfig = DEFAULT_RUN_CONFIG): State {
       born: 0,
     });
   }
-  for (let i = 0; i < 7; i++)
-    spawn(s, (i * Math.PI * 2) / 7, 8 + random(s) * 2);
+  // Put the first pack in sight, with a pair lined up for a well-timed dash.
+  for (const angle of [-0.93, -0.55, -0.09, 0.09, 0.46, 0.82, 2.6]) {
+    const radius = Math.abs(angle) < 0.1 ? 7.1 + random(s) * 0.4 : 8 + random(s) * 2;
+    spawn(s, angle - Math.PI / 2, radius);
+  }
   return s;
 }
 function spawn(
@@ -877,8 +882,9 @@ function gainXp(s: State, amount: number) {
   s.xpFraction = Math.max(0, total - whole);
 }
 function collectPickups(s: State, dt: number, players: State[] = [s]) {
+  const pulling = s.dash && s.time - s.dash.started < 0.64;
   // Keep the first scraps still briefly; then pull them slowly enough to read the magnet effect.
-  if (s.openingRemaining > OPENING_DURATION - 0.7) return;
+  if (!pulling && s.openingRemaining > OPENING_DURATION - 0.7) return;
   s.pickups = s.pickups.filter((p) => {
     const collector = players
       .filter((a) => a.hp > 0 && (p.kind === "xp" || a.scrap < MAX_SCRAP))
@@ -890,12 +896,12 @@ function collectPickups(s: State, dt: number, players: State[] = [s]) {
       canCollect = p.kind === "xp" || s.scrap < MAX_SCRAP;
     if (
       canCollect &&
-      d < 3.2 + s.upgrades.magnet * 0.9 + s.config.pickupBonus &&
+      d < (pulling ? 8 : 3.2) + s.upgrades.magnet * 0.9 + s.config.pickupBonus &&
       s.time - p.born > 0.15
     ) {
       const step = Math.min(
         d,
-        dt * (s.openingRemaining > 0 ? 2.8 + 2 / (d + 0.4) : 7 + 8 / (d + 0.4)),
+        dt * (pulling ? 24 : s.openingRemaining > 0 ? 2.8 + 2 / (d + 0.4) : 7 + 8 / (d + 0.4)),
       );
       p.x += ((s.player.x - p.x) / (d || 1)) * step;
       p.z += ((s.player.z - p.z) / (d || 1)) * step;
@@ -916,7 +922,34 @@ function collectPickups(s: State, dt: number, players: State[] = [s]) {
     return true;
   });
 }
+export const DASH_DURATION = 0.26;
+export const DASH_COOLDOWN = 3;
+const DASH_DISTANCE = 6.5;
+
+/** A dash locks its heading. Bounded steps keep tire stacks solid even on a slow frame. */
+function advanceDash(s: State, dash: NonNullable<State["dash"]>, dt: number) {
+  let remaining = DASH_DISTANCE * dt / DASH_DURATION;
+  while (remaining > 0) {
+    const step = Math.min(remaining, 0.38);
+    remaining -= step;
+    s.player.x += step * s.facing.x;
+    s.player.z += step * s.facing.z;
+    resolveObstacles(s.player, 0.4);
+    for (const enemy of s.enemies) {
+      if (enemy.hp <= 0 || distance(s.player, enemy) > enemyRadius(enemy) + 1.05 || dash.hitIds.includes(enemy.id)) continue;
+      dash.hitIds.push(enemy.id);
+      hurt(s, enemy, 8 + (s.level - 1) * 0.8);
+      // Two distinct impacts recharge the dash as soon as this pass ends.
+      if (dash.hitIds.length === 2) dash.ready = dash.started + DASH_DURATION;
+    }
+  }
+  if (s.time >= dash.started + DASH_DURATION) {
+    emit(s, { kind: "burst", ...s.player, radius: 2.4 });
+  }
+}
+
 export type UpdateOptions = {
+  dash?: boolean;
   world?: boolean;
   players?: State[];
   deferUpgrade?: boolean;
@@ -934,13 +967,22 @@ export function update(
   if (s.phase !== "playing") return;
   dt = Math.min(0.05, Math.max(0, dt));
   if (!dt) return;
+  const previousTime = s.time;
   s.time += dt;
   s.overclockTimer = Math.max(0, s.overclockTimer - dt);
   s.wave = 1 + Math.floor(s.time / 30);
   s.cooldown = Math.max(0, s.cooldown - dt);
   s.immunity = Math.max(0, s.immunity - dt);
   const len = Math.hypot(movement.x, movement.z);
-  if (len > 0) {
+  if (options.dash && !options.players && previousTime >= (s.dash?.ready ?? 0)) {
+    s.dash = { started: previousTime, ready: previousTime + DASH_COOLDOWN, hitIds: [] };
+    if (len > 0) s.facing = { x: movement.x / len, z: movement.z / len };
+    s.immunity = Math.max(s.immunity, DASH_DURATION + 0.2);
+    emit(s, { kind: "burst", ...s.player, radius: 1.6 });
+  }
+  if (s.dash && previousTime < s.dash.started + DASH_DURATION) {
+    advanceDash(s, s.dash, Math.min(dt, s.dash.started + DASH_DURATION - previousTime));
+  } else if (len > 0) {
     s.facing = { x: movement.x / len, z: movement.z / len };
     const speed =
       6.2 *
@@ -969,6 +1011,12 @@ export function update(
           undefined,
           alive[s.spawned % alive.length]?.player ?? s.player,
         );
+      // Early solo shifts alternate ambient enemies with short intercept packs.
+      // The later, dense waves already provide plenty of dash targets.
+      if (!options.players && s.time < 90 && s.spawned % 5 === 4) {
+        const heading = Math.atan2(s.facing.z, s.facing.x) + (random(s) - 0.5) * 0.7;
+        for (const offset of [-0.105, 0, 0.105]) spawn(s, heading + offset, 13 + random(s) * 1.5);
+      }
       s.spawnTimer =
         Math.max(0.22, 1.35 / (1 + s.time / 80)) /
         ((options.spawnMultiplier ?? 1) * spawnRateScale(s.config));
@@ -1092,8 +1140,9 @@ export function update(
       }
     }
   }
-  // Only spend ammunition on a living target within combat range.
-  const target = nearestEnemy(s, s.player, 8);
+  // Bank the pulled scrap until impact so a volley cannot steal a dash combo.
+  const dashing = s.dash && s.time < s.dash.started + DASH_DURATION;
+  const target = !dashing && nearestEnemy(s, s.player, 8);
   if (target && s.scrap > 0 && s.cooldown === 0) {
     const d = distance(target, s.player) || 1;
     s.aim = { x: (target.x - s.player.x) / d, z: (target.z - s.player.z) / d };

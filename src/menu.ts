@@ -12,7 +12,6 @@ import { track } from "./analytics";
 import {
   setupWorkshop,
   workshopIcon,
-  robotPortrait,
   minutes,
 } from "./workshop";
 import {
@@ -91,21 +90,7 @@ const qualityDescriptions: Record<GraphicsQuality, string> = {
   high: "Sharp resolution, richer shadows",
   ultra: "Maximum resolution and effects",
 };
-// Scrap orbits the wordmark like the in-run magnet orbit. Each piece's static
-// position doubles as the reduced-motion layout; CSS animates it otherwise.
-const scrapPieces = [
-  '<path d="M12 3.5 19.4 7.8v8.4L12 20.5 4.6 16.2V7.8Z" fill="#cdd6cf" stroke="#657f7c" stroke-width="1.6"/><circle cx="12" cy="12" r="3.3" fill="#173342"/>',
-  '<path d="M9.5 10h5v10.5h-5Z" fill="#b9c5bf" stroke="#657f7c" stroke-width="1.4"/><path d="M6 4.5h12l1.5 5.5h-15Z" fill="#efbd56" stroke="#a16734" stroke-width="1.4"/>',
-  '<path d="m12 2 2 3.2 3.6-1 .3 3.7 3.5 1.2-1.9 3.2 1.9 3.2-3.5 1.2-.3 3.7-3.6-1L12 22l-2-3.2-3.6 1-.3-3.7-3.5-1.2 1.9-3.2-1.9-3.2 3.5-1.2.3-3.7 3.6 1Z" fill="#cdd6cf" stroke="#657f7c" stroke-width="1.2"/><circle cx="12" cy="12" r="3.6" fill="#3c9298" stroke="#173342" stroke-width="1.2"/>',
-  '<path d="M4 7.5 17.5 4l2.5 11.5L6.5 20Z" fill="#3c9298" stroke="#173342" stroke-width="1.4"/><circle cx="8" cy="9" r="1.3" fill="#e3ecdf"/><circle cx="16" cy="15" r="1.3" fill="#e3ecdf"/>',
-  '<path d="M12 3.5 19.4 7.8v8.4L12 20.5 4.6 16.2V7.8Z" fill="#efbd56" stroke="#a16734" stroke-width="1.6"/><circle cx="12" cy="12" r="3.3" fill="#173342"/>',
-];
-const logoOrbit = `<span class="logo-orbit" aria-hidden="true"><i class="logo-ring is-back"></i><i class="logo-ring is-front"></i>${scrapPieces
-  .map((piece, i) => {
-    const angle = (i / scrapPieces.length) * Math.PI * 2;
-    return `<i class="orbit-piece" style="--i:${i};--x:${Math.cos(angle).toFixed(3)};--y:${Math.sin(angle).toFixed(3)};--z:${Math.sin(angle) > 0 ? 1 : -2}"><i><svg viewBox="0 0 24 24" focusable="false">${piece}</svg></i></i>`;
-  })
-  .join("")}</span>`;
+const logoMagnet = `<svg aria-hidden="true" viewBox="0 0 72 100"><path fill="#f54d2b" d="M3 3h23v60a10 10 0 0 0 20 0V3h23v60a33 33 0 0 1-66 0z"/><path fill="#b92c20" d="M3 64a33 33 0 0 0 66 0Q36 110 3 64"/><path fill="#fff4d8" d="M3 3h23v21H3zm43 0h23v21H46z"/><path fill="#b4c9c8" d="M3 18h23v6H3zm43 0h23v6H46z"/><path fill="#ff9876" d="M6 29h5v36H6z"/></svg>`;
 const partsIcon = icon(
   '<path d="M12 3.5 19.4 7.8v8.4L12 20.5 4.6 16.2V7.8Z"/><circle cx="12" cy="12" r="3"/>',
 );
@@ -129,7 +114,7 @@ const audioControls = (channel: "sound" | "music", label: string) =>
 
 export const menuMarkup = `
 <div class="menu-shell">
-  <div class="menu-brand"><span class="menu-eyebrow">SURVIVE. SALVAGE. REPEAT.</span><h2>JUNK<span class="logo-line">MAGNET</span>${logoOrbit}</h2><p>THE SWARM IS YOUR AMMO.</p></div>
+  <div class="menu-brand"><h2 aria-label="Junk Magnet"><span aria-hidden="true" class="junk-line">J${logoMagnet}NK</span><span aria-hidden="true" class="logo-line">MAGNET</span></h2><p>THE SWARM IS YOUR AMMO.</p></div>
   <div class="menu-home" id="menu-home">
     <nav class="menu-actions" aria-label="Main menu">
       <button id="start" class="menu-button menu-play"><span id="start-label">PLAY</span>${playIcon}</button>
@@ -138,12 +123,12 @@ export const menuMarkup = `
       <button id="menu-workshop" class="menu-button">${workshopIcon}<span>WORKSHOP</span><b id="menu-parts" class="menu-parts hidden" aria-hidden="true"></b></button>
       <button id="menu-orders" class="menu-button">${ordersIcon}<span>WORK ORDERS</span><b id="menu-orders-new" class="menu-parts is-ready hidden" aria-hidden="true"></b></button>
       <button id="menu-abilities" class="menu-button">${menuIcons.abilities}<span>ABILITIES</span></button>
+    </nav>
+    <div class="menu-tools">
       <button id="menu-settings" class="menu-button">${menuIcons.settings}<span>SETTINGS</span></button>
       <button id="menu-help" class="menu-button">${menuIcons.help}<span>HOW TO PLAY</span></button>
-    </nav>
+    </div>
     <aside class="pilot-card" aria-label="Your character">
-      <span class="pilot-tag">YOUR SURVIVOR</span>
-      <div class="pilot-art" aria-hidden="true"></div>
       <h3 id="menu-pilot-name">SCRAP-01</h3><p id="menu-pilot-copy">Tiny robot. Endless potential.</p>
       <div class="pilot-weapon"><span>STARTING WEAPON</span><strong id="menu-weapon"></strong></div>
       <button id="menu-robots" class="pilot-change">${swapIcon}<span>CHANGE ROBOT</span></button>
@@ -192,10 +177,11 @@ function stagePickerMarkup() {
         : selected
           ? t("READY")
           : "";
-    return `<button class="stage-option${open ? "" : " is-locked"}${cleared ? " is-cleared" : ""}" data-stage="${id}" aria-pressed="${selected}"${open ? "" : ' aria-disabled="true"'}><span class="stage-mark">${open ? (stageIcons[id] ?? endlessIcon) : lockIcon}</span><span class="stage-copy"><strong>${t(stage.name)}</strong><span>${detail}</span></span>${status ? `<span class="stage-status${best ? " is-record" : ""}">${status}</span>` : ""}</button>`;
+    return `<button class="stage-option${open ? "" : " is-locked"}${cleared ? " is-cleared" : ""}" data-stage="${id}" title="${detail}" aria-pressed="${selected}"${open ? "" : ' aria-disabled="true"'}><span class="stage-mark">${open ? (stageIcons[id] ?? endlessIcon) : lockIcon}</span><span class="stage-copy"><strong>${t(stage.name)}</strong><span>${detail}</span></span>${status ? `<span class="stage-status${best ? " is-record" : ""}">${status}</span>` : ""}</button>`;
   }).join("");
 }
 export function setupMenu(actions: {
+  preview: () => void;
   start: () => void;
   /** Starts today's Daily Shift, ending any paused run. */
   daily: () => void;
@@ -320,7 +306,7 @@ export function setupMenu(actions: {
     el("menu-weapon").textContent = upgradeName(robot.startingWeapon);
     el("menu-pilot-name").textContent = robot.name;
     el("menu-pilot-copy").textContent = t(robot.description);
-    document.querySelector(".pilot-art")!.innerHTML = robotPortrait(robot.id);
+    actions.preview();
     el("menu-workshop").querySelector("span")!.textContent = t("WORKSHOP");
     el("menu-robots").querySelector("span")!.textContent = t("CHANGE ROBOT");
     el("menu-evolutions-open").setAttribute("aria-label", t("EVOLUTIONS"));
@@ -588,7 +574,7 @@ export function setupMenu(actions: {
     enter(canResume: boolean) {
       resumable = canResume;
       show("home", false);
-      el("start").focus();
+      if (resumable) el("start").focus({ preventScroll: true });
     },
     back() {
       if (page === "home") return false;

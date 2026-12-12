@@ -1,5 +1,9 @@
 import type { PartnerState } from "./coop-session";
 import * as THREE from "three";
+import { ChaseCamera } from "./chase";
+import { Horizon, groundCover } from "./skyline";
+import { ContactShadows, TreadEffects } from "./ground-fx";
+import { Depot } from "./depot";
 import { RobotRig } from "./robot-rig";
 import { ExpansionView } from "./expansion-view";
 import { LightningView } from "./lightning-view";
@@ -10,7 +14,6 @@ import { createTurretTemplate } from "./turret-view";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { SSAOPass } from "three/addons/postprocessing/SSAOPass.js";
@@ -25,7 +28,7 @@ import {
   ENTITY_LIMITS,
 } from "./simulation";
 
-import { CHUNK_SIZE, getChunkProps } from "./world";
+import { CHUNK_SIZE, getChunkProps, type YardProp } from "./world";
 import {
   getGraphicsQuality,
   graphicsProfile,
@@ -57,23 +60,23 @@ const LOOKS: Record<
   }
 > = {
   yard: {
-    background: 0xdcb394,
-    fog: [58, 90],
+    background: 0xffcd98,
+    fog: [10, 68],
     sky: 0xf5f8ed,
     ground: 0x806247,
-    fill: 0.85,
+    fill: 0.76,
     sun: 0xffe0ae,
-    sunIntensity: 3.1,
-    environment: 0.32,
+    sunIntensity: 3.65,
+    environment: 0.27,
     exposure: 1,
     floor: 0xe9c4a9,
     lamp: 0,
-    xpGlow: [0x0a3952, 0.15],
+    xpGlow: [0x0068f1, 0.85],
     markings: 1,
   },
   night: {
-    background: 0x0b1626,
-    fog: [27, 60],
+    background: 0x263555,
+    fog: [11, 62],
     sky: 0x6a82bb,
     ground: 0x111a29,
     fill: 0.8,
@@ -118,22 +121,6 @@ function instance(name: string, x = 0, y = 0, z = 0, scale = 1) {
   prepare(o);
   return o;
 }
-function box(
-  w: number,
-  h: number,
-  d: number,
-  m: THREE.Material,
-  x: number,
-  y: number,
-  z: number,
-  r = 0.04,
-) {
-  const o = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, r), m);
-  o.position.set(x, y, z);
-  o.castShadow = true;
-  o.receiveShadow = true;
-  return o;
-}
 function labelTexture(text: string, width = 512, height = 256) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -157,7 +144,12 @@ export class YardScene {
   private frames = 0;
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
-  camera = new THREE.OrthographicCamera();
+  camera = new ChaseCamera();
+  private horizon = new Horizon();
+  private cover = groundCover();
+  private shadows = new ContactShadows(this.scene);
+  private tracks = new TreadEffects(this.scene);
+  private depot!: Depot;
   private drone = new DroneView(this.scene);
   private partnerDrone = new DroneView(this.scene);
   private droneVisible = false;
@@ -392,9 +384,11 @@ export class YardScene {
   pulseLife = 0;
   clock = 0;
   chunkKey = "";
-  tireBatches: THREE.InstancedMesh[] = [];
+  private tireStacks: YardProp[] = [];
+  private tireBatches: THREE.InstancedMesh[] = [];
   salvageBatch!: THREE.InstancedMesh;
   salvageRims!: THREE.InstancedMesh;
+  private drumStripe!: THREE.InstancedMesh;
   markingBatch!: THREE.InstancedMesh;
   turretTemplate!: THREE.Group;
   turretModels = new Map<number, THREE.Group>();
@@ -432,12 +426,12 @@ export class YardScene {
     toneMapped: false,
   });
   particles = new THREE.IcosahedronGeometry(0.065, 0);
-  sparkMat = mat(0xffd56d, 0.35);
+  sparkMat = new THREE.MeshBasicMaterial({ color: 0xffdc6a, toneMapped: false });
   xpMat = new THREE.MeshStandardMaterial({
     color: 0x248fc6,
     metalness: 0.3,
     roughness: 0.3,
-    emissive: 0x0a3952,
+    emissive: 0x0169bd,
     emissiveIntensity: 0.15,
   });
   frustum = new THREE.Frustum();
@@ -463,7 +457,7 @@ export class YardScene {
       graphicsProfile(this.quality, window.devicePixelRatio).pixelRatio,
     );
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
@@ -474,10 +468,7 @@ export class YardScene {
     host.prepend(this.renderer.domElement);
     this.scene.background = new THREE.Color(0xdcb394);
     this.scene.fog = new THREE.Fog(0xdcb394, 58, 90);
-    this.camera.position.set(0, 23, 25);
-    this.camera.lookAt(0, 0, 0);
-    this.camera.near = 0.1;
-    this.camera.far = 100;
+    this.scene.add(this.cover, this.horizon);
     this.fill = new THREE.HemisphereLight(0xf5f8ed, 0x806247, 0.85);
     this.scene.add(this.fill);
     this.sun = new THREE.DirectionalLight(0xffe0ae, 3.1);
@@ -495,7 +486,7 @@ export class YardScene {
     this.sun.shadow.mapSize.set(shadowSize, shadowSize);
     this.sun.shadow.bias = -0.0003;
     this.sun.shadow.normalBias = 0.03;
-    this.sun.shadow.radius = 3;
+    this.sun.shadow.radius = 1.6;
     this.scene.add(this.sun, this.sun.target);
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     const env = new RoomEnvironment();
@@ -619,10 +610,10 @@ export class YardScene {
     );
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(5, 5);
+    texture.repeat.set(7, 7);
     texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
     this.floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(100, 100),
+      new THREE.PlaneGeometry(140, 140),
       new THREE.MeshStandardMaterial({
         map: texture,
         color: 0xe9c4a9,
@@ -633,6 +624,8 @@ export class YardScene {
     this.floor.rotation.x = -Math.PI / 2;
     this.floor.receiveShadow = true;
     this.scene.add(this.floor);
+    this.depot = new Depot(this.scene, this.floor, instance);
+    this.setStage("yard");
     onProgress(1);
     if (this.mobile) this.mobileModels();
     this.environment();
@@ -1018,31 +1011,13 @@ export class YardScene {
     }
   }
   environment() {
-    // Each GLB material gets one instanced draw, regardless of how far we travel.
-    const tire = models.get(this.mobile ? "tire-mobile" : "tire")!;
-    tire.updateMatrixWorld(true);
-    const byMaterial = new Map<THREE.Material, THREE.BufferGeometry[]>();
-    tire.traverse((o) => {
-      if (!(o instanceof THREE.Mesh) || Array.isArray(o.material)) return;
-      const geo = o.geometry.index
-        ? o.geometry.toNonIndexed()
-        : o.geometry.clone();
-      geo.deleteAttribute("uv1");
-      geo.deleteAttribute("tangent");
-      geo.applyMatrix4(o.matrixWorld);
-      const parts = byMaterial.get(o.material) || [];
-      parts.push(geo);
-      byMaterial.set(o.material, parts);
-    });
-    for (const [material, parts] of byMaterial) {
-      const geo = mergeGeometries(parts, false)!;
-      parts.forEach((part) => part.dispose());
-      const mesh = new THREE.InstancedMesh(geo, material, 225);
-      mesh.castShadow = mesh.receiveShadow = true;
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      this.tireBatches.push(mesh);
-      this.scene.add(mesh);
-    }
+    this.tireBatches = this.modelBatches(this.mobile ? "tire-mobile" : "tire", 81);
+    this.drumStripe = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.98, 0.99, 0.14, 12, 1, true),
+      mat(0xf9c958, 0.8), 75,
+    );
+    this.drumStripe.receiveShadow = true;
+    this.scene.add(this.drumStripe);
     this.salvageBatch = new THREE.InstancedMesh(
       new THREE.CylinderGeometry(0.95, 1, 1, 12),
       mat(0xffffff, 0.7, 0.3),
@@ -1050,12 +1025,15 @@ export class YardScene {
     );
     this.salvageBatch.castShadow = this.salvageBatch.receiveShadow = true;
     this.scene.add(this.salvageBatch);
-    const rimParts = [0.07, 0.5, 0.93].map((y) => {
+    const rimParts: THREE.BufferGeometry[] = [0.07, 0.5, 0.93].map((y) => {
       const geometry = new THREE.TorusGeometry(0.97, 0.035, 4, 12);
       geometry.rotateX(Math.PI / 2);
       geometry.translate(0, y - 0.5, 0);
       return geometry;
     });
+    const cap = new THREE.CylinderGeometry(0.14, 0.14, 0.07, 8);
+    cap.translate(0.58, 0.51, 0);
+    rimParts.push(cap);
     const rimGeometry = mergeGeometries(rimParts);
     rimParts.forEach((g) => g.dispose());
     this.salvageRims = new THREE.InstancedMesh(
@@ -1103,27 +1081,19 @@ export class YardScene {
     if (key === this.chunkKey) return;
     this.chunkKey = key;
     this.floor.position.set(cx * CHUNK_SIZE, 0, cz * CHUNK_SIZE);
+    this.cover.position.copy(this.floor.position);
     const texture = (this.floor.material as THREE.MeshStandardMaterial).map!;
     texture.offset.set(cx, -cz);
     const transform = new THREE.Object3D();
     this.barrelAppearances = [];
-    let tires = 0,
-      piles = 0,
+    this.tireStacks = [];
+    let piles = 0,
       markings = 0;
     for (let dx = -1; dx <= 1; dx++)
       for (let dz = -1; dz <= 1; dz++) {
         for (const prop of getChunkProps(cx + dx, cz + dz)) {
           if (prop.kind === "tires") {
-            const scale = prop.radius / 0.55;
-            for (let i = 0; i < prop.height; i++) {
-              transform.position.set(prop.x, i * 0.4 * scale, prop.z);
-              transform.rotation.set(0, prop.rotation + i * 0.6, 0);
-              transform.scale.setScalar(scale);
-              transform.updateMatrix();
-              for (const batch of this.tireBatches)
-                batch.setMatrixAt(tires, transform.matrix);
-              tires++;
-            }
+            this.tireStacks.push(prop);
           } else {
             const height = 0.55 + prop.height * 0.25;
             transform.position.set(prop.x, height / 2, prop.z);
@@ -1132,6 +1102,7 @@ export class YardScene {
             transform.updateMatrix();
             this.salvageBatch.setMatrixAt(piles, transform.matrix);
             this.salvageRims.setMatrixAt(piles, transform.matrix);
+            this.drumStripe.setMatrixAt(piles, transform.matrix);
             this.salvageBatch.setColorAt(
               piles,
               new THREE.Color([C.teal, C.rust, C.steel][prop.colorIndex]),
@@ -1156,27 +1127,42 @@ export class YardScene {
           this.markingBatch.setMatrixAt(markings++, transform.matrix);
         }
       }
-    for (const batch of this.tireBatches) {
-      batch.count = tires;
-      batch.instanceMatrix.needsUpdate = true;
-      batch.computeBoundingSphere();
-    }
-    this.salvageBatch.count = piles;
-    this.salvageBatch.instanceMatrix.needsUpdate = true;
-    if (this.salvageBatch.instanceColor)
-      this.salvageBatch.instanceColor.needsUpdate = true;
-    this.salvageBatch.computeBoundingSphere();
-    this.salvageRims.count = piles;
-    this.salvageRims.instanceMatrix.needsUpdate = true;
-    this.salvageRims.computeBoundingSphere();
+    this.finishBatch([this.salvageBatch, this.salvageRims, this.drumStripe], piles);
     this.markingBatch.count = markings;
     this.markingBatch.instanceMatrix.needsUpdate = true;
     this.markingBatch.computeBoundingSphere();
   }
+  /** Cull stacks behind the camera. Lower the top tires when the view crosses a stack. */
+  private drawTires(x: number, z: number) {
+    const sin = Math.sin(this.camera.heading), cos = Math.cos(this.camera.heading);
+    const tr = this.transform;
+    let count = 0;
+    for (const stack of this.tireStacks) {
+      if (!this.visible(stack.x, stack.z, 2.6)) continue;
+      const dx = stack.x - x, dz = stack.z - z;
+      const ahead = dx * sin + dz * cos, side = Math.abs(dx * cos - dz * sin);
+      const overlap = THREE.MathUtils.smoothstep(ahead, 0, 1.2)
+        * (1 - THREE.MathUtils.smoothstep(ahead, 3, 5))
+        * (1 - THREE.MathUtils.smoothstep(side, stack.radius, stack.radius + 0.85));
+      const scale = stack.radius / 0.55;
+      for (let i = 0; i < stack.height; i++) {
+        const height = i * 0.4 * scale * (1 - overlap);
+        tr.position.set(stack.x, height, stack.z);
+        tr.rotation.set(0, stack.rotation + i * 0.6, 0);
+        tr.scale.set(scale, scale * (1 - 0.5 * overlap), scale);
+        tr.updateMatrix();
+        for (const batch of this.tireBatches) batch.setMatrixAt(count, tr.matrix);
+        count++;
+        if (overlap === 1) break;
+      }
+    }
+    this.finishBatch(this.tireBatches, count);
+  }
   diagnostics() {
     return {
       frames: this.frames,
-      camera: { x: this.camera.position.x, z: this.camera.position.z - 25 },
+      previewRobot: this.horizon.parent === this.scene ? undefined : this.depot.visibleRobot,
+      camera: { x: this.robot.position.x, z: this.robot.position.z, heading: this.camera.heading },
       chunks: 9,
       drones: { local: this.droneVisible, partner: this.partnerDroneVisible },
       renderedEnemies: this.renderedEnemies,
@@ -1214,18 +1200,7 @@ export class YardScene {
       h = this.host.clientHeight;
     if (!w || !h) return;
     this.renderer.setSize(w, h);
-    const aspect = w / h;
-    const small = window.matchMedia("(pointer: coarse)").matches;
-    const halfH = small
-      ? aspect < 1
-        ? 11.4
-        : 12 / aspect
-      : Math.min(12, 16.9 / aspect);
-    this.camera.left = -halfH * aspect;
-    this.camera.right = halfH * aspect;
-    this.camera.top = halfH;
-    this.camera.bottom = -halfH;
-    this.camera.updateProjectionMatrix();
+    this.camera.resize(w / h);
     this.composer?.setSize(w, h);
   }
   pointer(x: number, y: number): Vec | null {
@@ -1347,24 +1322,30 @@ export class YardScene {
     this.cullSphere.radius = radius;
     return this.frustum.intersectsSphere(this.cullSphere);
   }
+  renderDepot(config: State["config"], dt: number) {
+    this.depot.draw(this.renderer, this.horizon, config.robotId, config.stage, dt);
+  }
   render(s: State, dt: number) {
     this.clock += dt;
     if (!this.robot) return;
     this.frames++;
-    this.camera.position.set(s.player.x, 23, s.player.z + 25);
-    this.camera.lookAt(s.player.x, 0, s.player.z);
-    this.camera.updateMatrixWorld();
+    if (this.horizon.parent !== this.scene) this.scene.add(this.horizon);
+    const { x, z } = s.player;
+    this.horizon.position.set(x - 2 * Math.sin(x / 12), 0, z - 2 * Math.sin(z / 12));
+    this.horizon.setNight(s.config.stage === "night");
+    this.camera.follow(s, this.reduced);
     this.projection.multiplyMatrices(
       this.camera.projectionMatrix,
       this.camera.matrixWorldInverse,
     );
     this.frustum.setFromProjectionMatrix(this.projection);
-    this.sun.position.set(s.player.x - 12, 22, s.player.z - 8);
+    this.sun.position.set(s.player.x - 16, 18, s.player.z - 7);
     this.sun.target.position.set(s.player.x, 0, s.player.z);
     const stage = s.config.stage ?? "yard";
     if (stage !== this.stage) this.setStage(stage);
     if (this.lamp?.visible) this.lamp.position.set(s.player.x, 3.4, s.player.z);
-    this.updateWorld(s.player.x, s.player.z);
+    this.updateWorld(x, z);
+    this.drawTires(x, z);
     this.droneVisible = s.hp > 0 && s.phase !== "ready" && s.phase !== "lost";
     if (this.droneVisible) this.drone.update(s, this.reduced);
     else this.drone.clear();
@@ -1375,7 +1356,8 @@ export class YardScene {
       Math.sin(facing - this.robot.rotation.y),
       Math.cos(facing - this.robot.rotation.y),
     );
-    this.robot.rotation.y += diff * Math.min(1, dt * 14);
+    if (s.time <= dt) this.robot.rotation.y = facing;
+    else this.robot.rotation.y += diff * Math.min(1, dt * 14);
     this.robot.visible = true;
     this.expansion ??= new ExpansionView(
       this.scene,
@@ -1397,6 +1379,12 @@ export class YardScene {
       .get(s.config.robotId)
       ?.update(s.player.x, s.player.z, this.robot.rotation.y, dt, this.reduced);
     this.renderRobotHurt(s.time);
+    this.tracks.update(s, this.robot, this.reduced);
+    this.shadows.mesh.count = 0;
+    this.shadows.tracks(x, z, this.robot.rotation.y);
+    for (const prop of this.tireStacks) this.shadows.add(prop.x, prop.z, 2.6);
+    for (const prop of this.barrelAppearances) this.shadows.add(prop.x, prop.z, 2.6);
+    for (const p of s.discovery.points) this.shadows.add(p.x, p.z, 2.3);
     if (s.hp <= 0) this.robot.rotation.z = -Math.PI / 2;
     for (let i = 0; i < this.orbit.length; i++) {
       const o = this.orbit[i];
@@ -1413,7 +1401,7 @@ export class YardScene {
     this.seenRevives = revives;
     this.ring.visible = s.scrap > 0 || s.immunity > 0;
     (this.ring.material as THREE.MeshBasicMaterial).color.setHex(
-      s.immunity > 0
+      s.dash && s.time - s.dash.started < 0.46 ? 0x34ffff : s.immunity > 0
         ? s.time < this.reviveUntil
           ? 0xf2c14e
           : 0xe55235
@@ -1447,6 +1435,8 @@ export class YardScene {
         )
       )
         continue;
+      this.shadows.add(e.x, e.z,
+        e.type === "boss" || e.type === "miniboss" ? 3.6 : e.type === "brute" ? 2.2 : 1.46);
       transform.position.set(
         e.x,
         Math.abs(Math.sin(s.time * 8 + e.seed)) * 0.065,
@@ -1515,6 +1505,7 @@ export class YardScene {
                   : 0x62bec6
               : 0xffffff,
         );
+        if (e.hit > 0.14 && !this.reduced) this.instanceColor.multiplyScalar(2.8);
         batch.setColorAt(regularCount, this.instanceColor);
       }
       regularCount++;
@@ -1558,7 +1549,7 @@ export class YardScene {
       const kind = p.kind % 3;
       transform.position.set(p.x, 0.65, p.z);
       transform.rotation.set(s.time * 8, s.time * 12, 0);
-      transform.scale.setScalar(1.4);
+      transform.scale.setScalar(1.15);
       transform.updateMatrix();
       for (const batch of this.shotBatches[kind])
         batch.setMatrixAt(shotCounts[kind], transform.matrix);
@@ -1572,7 +1563,7 @@ export class YardScene {
         p.z - (this.beamDirection.z * trailLength) / 2,
       );
       transform.quaternion.setFromUnitVectors(this.beamUp, this.beamDirection);
-      transform.scale.set(0.07, trailLength, 0.07);
+      transform.scale.set(0.046, trailLength, 0.046);
       transform.updateMatrix();
       this.shotTrails.setMatrixAt(trailCount, transform.matrix);
       transform.position.set(p.x, 0.65, p.z);
@@ -1728,6 +1719,9 @@ export class YardScene {
       }
   }
   clear() {
+    this.camera.heading = 0;
+    this.tracks.clear();
+    this.robot?.rotation.set(0, Math.PI, 0);
     this.drone.clear();
     this.droneVisible = false;
     this.renderPartner(null, 0);
