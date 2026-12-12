@@ -50,6 +50,41 @@ try {
   await desktop.close();
   console.log("PASS keyboard dash, two-hit recharge, camera-relative steering, pause and reload");
 
+  const keys = await start({ width: 1280, height: 720 });
+  const camera = async () => (await read(keys)).world.camera;
+  await keys.keyboard.press("Control+KeyC");
+  assert.equal((await camera()).view, "follow");
+  await keys.keyboard.down("KeyC");
+  await keys.keyboard.down("KeyC");
+  await keys.keyboard.up("KeyC");
+  assert.equal((await camera()).view, "close");
+  await keys.keyboard.press("KeyC");
+  assert.equal((await camera()).view, "high");
+  await keys.keyboard.press("KeyC");
+  assert.equal((await camera()).view, "follow");
+  await keys.keyboard.down("KeyJ");
+  await keys.keyboard.down("KeyI");
+  await keys.keyboard.down("KeyW");
+  await keys.waitForFunction(() => {
+    const { world, player } = window.__JUNK_MAGNET__.snapshot();
+    return world.camera.heading > 0.3 && world.camera.tilt < -0.08 && player.x < -0.05 && player.z < 0;
+  }, null, { timeout: 2000 });
+  for (const code of ["KeyW", "KeyI", "KeyJ"]) await keys.keyboard.up(code);
+  const left = await camera();
+  await keys.keyboard.press("KeyL");
+  await keys.keyboard.press("KeyK");
+  const right = await camera();
+  assert.ok(right.heading < left.heading && right.tilt > left.tilt);
+  await keys.keyboard.press("Escape");
+  await keys.keyboard.press("KeyC");
+  await keys.keyboard.down("KeyJ");
+  await keys.keyboard.press("Escape");
+  await keys.waitForTimeout(100);
+  await keys.keyboard.up("KeyJ");
+  assert.deepEqual(await camera(), right);
+  await keys.close();
+  console.log("PASS keyboard orbit, simultaneous movement, camera presets, shortcuts and pause isolation");
+
   for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
     const page = await start(viewport, true);
     const session = await page.context().newCDPSession(page);

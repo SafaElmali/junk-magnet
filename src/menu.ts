@@ -151,7 +151,7 @@ export const menuMarkup = `
     <div id="menu-quality-picker" class="menu-picker quality-picker hidden"></div>
   </section>
   <div class="menu-stage" id="menu-stage" role="group" aria-label="Stage"></div>
-  <span class="intro-note"><span>Move with WASD or arrows · Attacks are automatic</span>${
+  <span class="intro-note"><span>WASD Move · IJKL Camera · C View</span>${
     // CrazyGames forbids links out of the game; its build also omits the guide page.
     import.meta.env.MODE === "crazygames"
       ? ""

@@ -96,6 +96,66 @@ test("camera-relative steering and radar transforms are inverses", () => {
   }
 });
 
+test("keyboard orbit is frame-rate independent, cancels opposing keys and respects pitch limits", () => {
+  const keys = new Set(["KeyJ", "KeyI"]);
+  for (const fps of [30, 60, 120]) {
+    const camera = new ChaseCamera();
+    for (let i = 0; i < fps / 2; i++) camera.turnWithKeys(keys, 1 / fps);
+    assert.ok(Math.abs(camera.heading - 1.1) < 1e-8);
+    assert.equal(camera.tilt, -0.275);
+    const before = camera.heading;
+    camera.turnWithKeys(new Set([...keys, "KeyK", "KeyL"]), 1);
+    assert.equal(camera.heading, before);
+    assert.equal(camera.tilt, -0.275);
+    camera.turnWithKeys(new Set(["KeyL", "KeyK"]), 1);
+    assert.ok(camera.heading < 0);
+    assert.equal(camera.tilt, 0.39);
+  }
+});
+
+test("view presets stay framed, keep the travel direction and reset for a new run", () => {
+  const s = run();
+  for (const aspect of [0.46, 1.77]) {
+    const camera = new ChaseCamera();
+    camera.resize(aspect);
+    camera.heading = 1.1;
+    camera.follow(s, true);
+    const start = camera.position.clone();
+    for (const view of ["close", "high", "follow"]) {
+      camera.cycleView();
+      camera.follow(s, true);
+      assert.equal(camera.currentView.name, view);
+      assert.equal(camera.heading, 1.1);
+      if (view === "close") assert.ok(camera.position.y < start.y);
+      if (view === "high") assert.ok(camera.position.y > start.y);
+      for (const y of [0, 2]) {
+        const p = new Vector3(0, y, 0).project(camera);
+        assert.ok(Math.abs(p.x) < 1e-6 && Math.abs(p.y) < 0.7);
+      }
+    }
+    assert.ok(camera.position.distanceTo(start) < 1e-6);
+    camera.cycleView();
+    camera.resetView();
+    assert.equal(camera.heading, 0);
+    assert.equal(camera.tilt, 0);
+    assert.equal(camera.currentView.name, "follow");
+  }
+});
+
+test("view changes pause with the game and manual tilt takes over mid-transition", () => {
+  const camera = new ChaseCamera(), s = run();
+  camera.cycleView();
+  camera.follow(s, false, 1 / 60);
+  assert.ok(camera.tilt < 0 && camera.tilt > camera.currentView.tilt);
+  const before = camera.position.clone();
+  camera.follow(s, false, 0);
+  assert.deepEqual(camera.position, before);
+  camera.orbit(0, 60);
+  const manual = camera.tilt;
+  camera.follow(s, false, 0.5);
+  assert.equal(camera.tilt, manual);
+});
+
 test("the player stays below the horizon and on-screen in portrait and landscape", () => {
   const s = run();
   const camera = new ChaseCamera();

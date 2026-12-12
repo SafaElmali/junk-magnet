@@ -89,7 +89,7 @@ import {
 import "./depot.css";
 import "./chase-hud.css";
 import { ChaseHUD } from "./chase-hud";
-import { toWorld } from "./chase";
+import { orbitKeys, toWorld } from "./chase";
 import { YardScene } from "./scene";
 import {
   createState,
@@ -157,7 +157,7 @@ app.innerHTML = `
  <div class="load-state" id="loading" role="status" aria-live="polite">${loadingMarkup}</div>
  <div class="intro hidden" id="intro">${menuMarkup}</div>
  <div class="touch-stick hidden" id="touch-stick" aria-label="Movement joystick"><div></div></div>
- <div class="modal-backdrop hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-card"><div class="pause-heading pause-only"><span class="pause-location">${svg("magnet")}<span>THE SCRAPYARD</span></span><span class="pause-badge">${svg("pause")}</span></div><h2 id="modal-title">Taking a breather.</h2><p id="modal-copy"></p><div class="pause-summary pause-only"><div><span>SHIFT TIME</span><strong id="pause-time">00:00</strong></div><div><span>LEVEL REACHED</span><strong id="pause-level">1</strong></div><div><span>JUNK RECYCLED</span><strong id="pause-kills">0</strong></div></div><div id="help-content" class="hidden"><dl><div><dt>Move</dt><dd>Move with WASD, arrows or touch. Drag the mouse or a second finger to turn. Dash with Space or the Dash button.</dd></div><div><dt>Collect</dt><dd>Get near silver scrap. It joins your orbit and attacks automatically.</dd></div><div><dt>Attack</dt><dd>Scrap fires at the nearest enemy automatically. Collect wreckage to reload.</dd></div><div><dt>Upgrade</dt><dd>Collect blue energy. Each level pauses the yard: choose one of three abilities with a tap or keys 1–3.</dd></div><div><dt>Recover</dt><dd>Your automatic pulse keeps firing when the orbit is empty. Collect wreckage to rebuild.</dd></div></dl><nav class="help-pages" aria-label="Help pages"><button id="help-previous" class="menu-back" aria-label="Previous step">${svg("arrow")}</button><span id="help-page"></span><button id="help-next" class="menu-back" aria-label="Next step">${svg("arrow")}</button></nav></div><div class="pause-actions"><button class="primary-btn" id="resume"><span id="resume-label">CONTINUE</span><span id="resume-icon">${svg("play")}</span></button><button class="text-btn" id="restart">${svg("reset")}<span>NEW RUN</span></button><button id="pause-menu" class="text-btn">${svg("home")}<span>MAIN MENU</span></button></div></div></div>
+ <div class="modal-backdrop hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-card"><div class="pause-heading pause-only"><span class="pause-location">${svg("magnet")}<span>THE SCRAPYARD</span></span><span class="pause-badge">${svg("pause")}</span></div><h2 id="modal-title">Taking a breather.</h2><p id="modal-copy"></p><div class="pause-summary pause-only"><div><span>SHIFT TIME</span><strong id="pause-time">00:00</strong></div><div><span>LEVEL REACHED</span><strong id="pause-level">1</strong></div><div><span>JUNK RECYCLED</span><strong id="pause-kills">0</strong></div></div><div id="help-content" class="hidden"><dl><div><dt>Move</dt><dd>Move with WASD, arrows or touch. Dash with Space or the Dash button. Drag the mouse or a second finger to aim the camera.<span class="camera-keys"><span><kbd>J</kbd><kbd>L</kbd> Turn</span><span><kbd>I</kbd><kbd>K</kbd> Tilt</span><span><kbd>C</kbd> Switch view</span></span></dd></div><div><dt>Collect</dt><dd>Get near silver scrap. It joins your orbit and attacks automatically.</dd></div><div><dt>Attack</dt><dd>Scrap fires at the nearest enemy automatically. Collect wreckage to reload.</dd></div><div><dt>Upgrade</dt><dd>Collect blue energy. Each level pauses the yard: choose one of three abilities with a tap or keys 1–3.</dd></div><div><dt>Recover</dt><dd>Your automatic pulse keeps firing when the orbit is empty. Collect wreckage to rebuild.</dd></div></dl><nav class="help-pages" aria-label="Help pages"><button id="help-previous" class="menu-back" aria-label="Previous step">${svg("arrow")}</button><span id="help-page"></span><button id="help-next" class="menu-back" aria-label="Next step">${svg("arrow")}</button></nav></div><div class="pause-actions"><button class="primary-btn" id="resume"><span id="resume-label">CONTINUE</span><span id="resume-icon">${svg("play")}</span></button><button class="text-btn" id="restart">${svg("reset")}<span>NEW RUN</span></button><button id="pause-menu" class="text-btn">${svg("home")}<span>MAIN MENU</span></button></div></div></div>
  <div class="upgrade hidden" id="upgrade" role="dialog" aria-modal="true" aria-labelledby="upgrade-title"><div class="upgrade-sheet"><header class="upgrade-heading"><span class="upgrade-emblem" aria-hidden="true">${svg("bolt")}</span><div><h2 id="upgrade-title">Level up</h2><p id="upgrade-copy" aria-live="polite">Level 2 · Pick one upgrade. The yard is paused.</p></div></header><div id="upgrade-choices" class="upgrade-choices"></div><div id="upgrade-tools" class="upgrade-tools hidden" role="group" aria-label="Level-up tools"></div><p class="upgrade-note" id="upgrade-note">Choose with 1, 2, or 3 · Your other abilities keep their upgrades.</p></div></div>
  <div class="result hidden" id="result" role="dialog" aria-modal="true" aria-labelledby="result-title"><div class="modal-card">
  <header class="result-heading"><div class="result-stamp">${svg("magnet")}<span id="result-stamp">BACK TO THE WORKSHOP</span></div><span class="result-unit">SCRAP-01</span></header>
@@ -594,6 +594,17 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyQ" && !e.repeat && s.phase === "playing" && !coop.controlsBlocked) {
     e.preventDefault();
     changeDrone(DRONE_MODES[(DRONE_MODES.indexOf(s.drone.mode) + 1) % DRONE_MODES.length]);
+    return;
+  }
+  if (e.code === "KeyC" || orbitKeys.includes(e.code)) {
+    if (s.phase !== "playing" || coop.controlsBlocked || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    e.preventDefault();
+    if (e.code === "KeyC") scene.camera.cycleView();
+    else {
+      // A short tap can start and end between two animation frames.
+      scene.camera.turnWithKeys(new Set([e.code]), 1 / 60);
+      keys.add(e.code);
+    }
     return;
   }
   const isButton = target.tagName === "BUTTON";
@@ -1293,6 +1304,8 @@ function loop(now: number) {
   }
   const dt = last === 0 ? 0 : Math.min(0.05, (now - last) / 1000);
   last = now;
+  if (s.phase === "playing" && !coop.controlsBlocked && !buildInspector.isOpen && !adPlaying())
+    scene.camera.turnWithKeys(keys, dt);
   const m = toWorld({
     x:
       Number(keys.has("KeyD") || keys.has("ArrowRight")) -

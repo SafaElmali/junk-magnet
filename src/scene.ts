@@ -1167,7 +1167,10 @@ export class YardScene {
     return {
       frames: this.frames,
       previewRobot: this.horizon.parent === this.scene ? undefined : this.depot.visibleRobot,
-      camera: { x: this.robot.position.x, z: this.robot.position.z, heading: this.camera.heading, tilt: this.camera.tilt },
+      camera: {
+        x: this.robot.position.x, z: this.robot.position.z,
+        heading: this.camera.heading, tilt: this.camera.tilt, view: this.camera.currentView.name,
+      },
       chunks: 9,
       drones: { local: this.droneVisible, partner: this.partnerDroneVisible },
       renderedEnemies: this.renderedEnemies,
@@ -1336,7 +1339,7 @@ export class YardScene {
     this.frames++;
     if (this.horizon.parent !== this.scene) this.scene.add(this.horizon);
     const { x, z } = s.player;
-    this.camera.follow(s, this.reduced);
+    this.camera.follow(s, this.reduced, dt);
     this.horizon.update(this.camera, this.reduced ? 0 : s.time, s.config.stage === "night", s.player);
     this.projection.multiplyMatrices(
       this.camera.projectionMatrix,
@@ -1724,8 +1727,7 @@ export class YardScene {
       }
   }
   clear() {
-    this.camera.heading = 0;
-    this.camera.tilt = 0;
+    this.camera.resetView();
     this.tracks.clear();
     this.robot?.rotation.set(0, Math.PI, 0);
     this.drone.clear();
