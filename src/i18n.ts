@@ -127,8 +127,8 @@ export const turkish: Record<string, string> = {
   "Choose upgrades. Survive the swarm.":
     "Yetenek seç. Sürüye karşı hayatta kal.",
   "LET’S MAKE A MESS": "HAYDİ BAŞLAYALIM",
-  "Move with WASD or arrows · Attacks are automatic":
-    "WASD veya oklarla hareket et · Saldırılar otomatik",
+  "WASD Move · IJKL Camera · C View":
+    "WASD Hareket · IJKL Kamera · C Görüş",
   "SCRAP ORBIT": "HURDA YÖRÜNGESİ",
   "Your orbit attacks automatically. Get close to loose scrap.":
     "Yörüngendeki hurdalar otomatik saldırır. Yerdeki hurdalara yaklaş.",
@@ -142,8 +142,11 @@ export const turkish: Record<string, string> = {
   "AUTO ATTACK": "OTOMATİK SALDIRI",
   Upgrade: "Geliştirme",
   Recover: "Toparlanma",
-  "WASD / arrow keys, or drag anywhere in the yard.":
-    "WASD / ok tuşlarını kullan veya alanda parmağını sürükle.",
+  "Move with WASD, arrows or touch. Dash with Space or the Dash button. Drag the mouse or a second finger to aim the camera.":
+    "WASD, ok tuşları veya dokunarak ilerle. Boşluk veya Atıl ile hızlan. Kamerayı fareyle veya ikinci parmağınla döndür.",
+  Turn: "Sol / sağ",
+  Tilt: "Yukarı / aşağı",
+  "Switch view": "Görüş değiştir",
   "Get near silver scrap. It joins your orbit and attacks automatically.":
     "Gümüş hurdalara yaklaş. Yörüngene katılıp otomatik saldırırlar.",
   "Scrap fires at the nearest enemy automatically. Collect wreckage to reload.":

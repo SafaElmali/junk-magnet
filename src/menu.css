@@ -147,44 +147,8 @@
   outline-offset: 2px;
   border-radius: 5px;
 }
-.menu-eyebrow {
-  color: #91b4ac;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.24em;
-}
-#intro .menu-brand h2 {
-  font-size: clamp(48px, 10vh, 96px);
-  line-height: 0.82;
-  letter-spacing: -0.035em;
-  color: #fff1ce;
-  margin: 14px 0 10px;
-  font-weight: 800;
-  text-shadow:
-    0 4px 0 #a96c37,
-    0 8px 0 #091d27;
-}
-.menu-brand h2 .logo-line {
-  display: block;
-  color: #efbd56;
-}
-#intro .menu-brand p {
-  margin: 14px 0 0;
-  color: #b7c4b1;
-  font-size: 9px;
-  letter-spacing: 0.2em;
-  font-weight: 700;
-  line-height: 1.4;
-}
-.menu-home {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
-  align-items: center;
-}
 .menu-actions {
   display: grid;
-  gap: 8px;
 }
 .menu-button {
   width: 100%;
@@ -216,51 +180,7 @@
   height: 22px;
   flex: 0 0 22px;
 }
-.menu-play {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: #edbb53;
-  border-color: #f4d58d;
-  border-bottom-color: #a16734;
-  color: #172f38;
-  min-height: 58px;
-  font-size: 28px;
-  box-shadow: inset 0 2px #fff0bf;
-}
-.menu-play:hover {
-  background: #ffcf68;
-  border-color: #ffe4aa;
-}
-.menu-play svg {
-  width: 24px;
-  height: 24px;
-}
-.pilot-card {
-  text-align: center;
-  border: 1px solid #69867a66;
-  border-radius: 6px;
-  background: #18333b99;
-  padding: 12px;
-}
-.pilot-tag {
-  font-size: 9px;
-  letter-spacing: 0.18em;
-  color: #98b8aa;
-}
-.pilot-art {
-  width: min(100%, 210px);
-  height: min(23vh, 210px);
-  margin-inline: auto;
-}
-.pilot-art .workshop-stage {
-  height: 100%;
-}
-.pilot-art .workshop-robot {
-  height: 100%;
-  max-height: none;
-  object-fit: contain;
-}
+.pilot-card { text-align: center; }
 .pilot-card h3 {
   margin: 0;
   font:
@@ -788,41 +708,6 @@
   }
 }
 @media (max-width: 520px) {
-  .menu-home {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-  .pilot-card {
-    display: grid;
-    grid-template-columns: 72px 1fr;
-    text-align: left;
-    padding: 8px 12px;
-    align-items: center;
-  }
-  .pilot-art {
-    grid-column: 1;
-    grid-row: 1 / 5;
-    height: 76px;
-  }
-  .pilot-tag,
-  .pilot-card h3,
-  .pilot-weapon {
-    grid-column: 2;
-  }
-  .pilot-card h3 {
-    font-size: 23px;
-  }
-  #intro .pilot-card p {
-    display: none;
-  }
-  .pilot-weapon {
-    border: 0;
-    padding-top: 3px;
-    gap: 1px;
-  }
-  .pilot-weapon strong {
-    font-size: 15px;
-  }
   .menu-panel {
     padding: 16px;
   }
@@ -834,92 +719,8 @@
     font-size: 11px;
   }
 }
-@media (max-width: 520px) and (max-height: 740px) {
-  .pilot-card,
-  #intro .intro-note {
-    display: none;
-  }
-  .menu-shell {
-    gap: 14px;
-  }
-}
 @media (min-width: 521px) and (max-height: 550px) {
-  .menu-shell:not(.is-submenu) {
-    width: min(950px, 100%);
-    display: grid;
-    grid-template-columns: 190px 1fr;
-    align-content: center;
-    align-items: center;
-    gap: 10px 16px;
-  }
-  .menu-brand {
-    margin: 0;
-  }
-  .menu-shell:not(.is-submenu) > .menu-home {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-  }
-  .menu-shell:not(.is-submenu) > .menu-stage {
-    grid-column: 1;
-    grid-row: 2;
-    align-self: start;
-    grid-auto-flow: row;
-    gap: 6px;
-  }
-  .stage-option {
-    gap: 8px;
-    min-height: 44px;
-    padding: 5px 8px;
-  }
-  .stage-mark svg {
-    width: 20px;
-    height: 20px;
-  }
-  .stage-copy strong {
-    font-size: 15px;
-    letter-spacing: 0.03em;
-  }
-  .stage-option:not(.is-locked) .stage-copy span {
-    display: none;
-  }
-  .stage-copy span {
-    font-size: 9px;
-  }
-  .stage-status {
-    letter-spacing: 0.04em;
-  }
-  #intro .menu-brand h2 {
-    font-size: 64px;
-  }
-  .menu-eyebrow {
-    font-size: 8px;
-  }
-  #intro .intro-note {
-    display: none;
-  }
-  .menu-home {
-    gap: 16px;
-  }
-  .pilot-art {
-    height: 95px;
-  }
-  .menu-actions {
-    gap: 6px;
-  }
-  .menu-button {
-    padding: 6px 12px;
-  }
-  .menu-play {
-    min-height: 48px;
-  }
-}
-@media (min-width: 521px) and (max-width: 759px) and (max-height: 550px) {
-  .menu-home {
-    grid-template-columns: 1fr;
-  }
-  .pilot-card {
-    display: none;
-  }
+  .menu-button { padding: 6px 12px; }
 }
 @media (max-height: 420px) {
   .is-library .menu-panel {
@@ -1042,16 +843,6 @@
 @media (max-height: 500px) and (min-width: 600px) {
   .in-run .upgrade-choice {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (pointer: coarse) {
-  #intro .intro-note {
-    font-size: 0;
-  }
-}
-@media (max-width: 520px) {
-  #intro .menu-brand h2 {
-    font-size: clamp(46px, 9vh, 64px);
   }
 }
 @media (max-width: 520px) {
@@ -1289,125 +1080,6 @@
   }
 }
 
-/* Home screen character: scrap orbits the wordmark, and controls answer touch. */
-#intro .menu-brand h2 {
-  position: relative;
-  isolation: isolate;
-}
-.logo-orbit {
-  --rx: 1.72em;
-  --ry: 0.3em;
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.logo-ring {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: calc(var(--rx) * 2);
-  height: calc(var(--ry) * 2);
-  translate: -50% -50%;
-  border: 0.025em solid #efbd5659;
-  border-radius: 50%;
-}
-.logo-ring.is-back {
-  z-index: -2;
-  clip-path: inset(0 0 50% 0);
-}
-.logo-ring.is-front {
-  z-index: 1;
-  clip-path: inset(50% 0 0 0);
-}
-.orbit-piece {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 0.28em;
-  height: 0.28em;
-  margin: -0.14em;
-  z-index: var(--z);
-  transform: translateY(calc(var(--y) * var(--ry)))
-    scale(calc(0.95 + var(--y) * 0.17));
-}
-.orbit-piece > i {
-  display: block;
-  width: 100%;
-  height: 100%;
-  transform: translateX(calc(var(--x) * var(--rx)));
-}
-.orbit-piece svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  rotate: calc(var(--i) * 47deg);
-  filter: drop-shadow(0 0.025em 0 #091d27);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .orbit-piece {
-    animation: orbit-depth 5s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
-    animation-delay: calc(var(--i) * -2s - 2.5s);
-  }
-  .orbit-piece > i {
-    animation: orbit-sweep 5s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
-    animation-delay: calc(var(--i) * -2s);
-  }
-  .orbit-piece svg {
-    animation: orbit-tumble 4s linear infinite;
-  }
-  .menu-shell:not(.is-submenu) > .menu-brand,
-  .menu-actions > .menu-button,
-  .pilot-card,
-  .menu-shell:not(.is-submenu) > .menu-stage {
-    animation: menu-rise 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-  }
-  .menu-actions > :nth-child(2) {
-    animation-delay: 40ms;
-  }
-  .menu-actions > :nth-child(3) {
-    animation-delay: 80ms;
-  }
-  .menu-actions > :nth-child(4) {
-    animation-delay: 120ms;
-  }
-  .menu-actions > :nth-child(n + 5),
-  .pilot-card {
-    animation-delay: 160ms;
-  }
-  .menu-shell:not(.is-submenu) > .menu-stage {
-    animation-delay: 200ms;
-  }
-}
-@keyframes orbit-sweep {
-  from {
-    transform: translateX(var(--rx));
-  }
-  to {
-    transform: translateX(calc(var(--rx) * -1));
-  }
-}
-/* Pieces pass behind the letters on the far side and in front on the near side. */
-@keyframes orbit-depth {
-  from {
-    transform: translateY(calc(var(--ry) * -1)) scale(0.78);
-    z-index: -2;
-  }
-  to {
-    transform: translateY(var(--ry)) scale(1.12);
-    z-index: 1;
-  }
-}
-@keyframes orbit-tumble {
-  to {
-    transform: rotate(1turn);
-  }
-}
-@keyframes menu-rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-}
 .menu-actions .menu-button:not(.menu-play):hover > svg {
   color: #efbd56;
 }
@@ -1507,17 +1179,6 @@
   flex: 0 0 18px;
 }
 @media (max-width: 520px) {
-  .pilot-card {
-    grid-template-columns: 72px minmax(0, 1fr) auto;
-  }
-  .pilot-change {
-    grid-column: 3;
-    grid-row: 1 / 5;
-    width: 44px;
-    min-height: 44px;
-    margin: 0;
-    padding: 0;
-  }
   .menu-parts {
     padding: 2px 6px;
     font-size: 13px;
@@ -1537,212 +1198,6 @@
     font-size: 0;
   }
   .menu-parts:not(.is-ready) {
-    display: none;
-  }
-}
-/* Short desktop screens fit six actions, and dock the robot control in the card corner. */
-@media (min-width: 521px) and (min-height: 551px) and (max-height: 720px) {
-  .menu-shell {
-    gap: 12px;
-  }
-  .menu-actions {
-    gap: 6px;
-  }
-  .menu-actions .menu-button {
-    min-height: 44px;
-    padding-block: 5px;
-  }
-  .menu-actions .menu-play {
-    min-height: 52px;
-  }
-  .pilot-card {
-    position: relative;
-  }
-  .pilot-change {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 40px;
-    min-height: 40px;
-    margin: 0;
-    padding: 0;
-  }
-}
-@media (max-width: 520px), (min-width: 521px) and (min-height: 551px) and (max-height: 720px) {
-  .pilot-change span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-@media (min-width: 521px) and (max-height: 550px) {
-  .logo-orbit {
-    --rx: 1.45em;
-  }
-  .pilot-change {
-    margin-top: 6px;
-    min-height: 40px;
-  }
-}
-/* Home additions: the stage picker stacks its status on narrow phones, and long labels keep one line. */
-@media (max-width: 520px), (min-width: 521px) and (max-height: 550px) {
-  .stage-option {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: "mark name" "mark detail";
-    align-content: center;
-    column-gap: 10px;
-    row-gap: 2px;
-    min-height: 52px;
-    padding: 8px 10px;
-  }
-  .stage-mark {
-    grid-area: mark;
-  }
-  .stage-mark svg {
-    width: 22px;
-    height: 22px;
-  }
-  .stage-copy {
-    display: contents;
-  }
-  .stage-copy strong {
-    grid-area: name;
-    font-size: 15px;
-    letter-spacing: 0.03em;
-  }
-  .stage-copy span {
-    grid-area: detail;
-  }
-  .stage-option:not(.is-locked) .stage-copy span {
-    display: none;
-  }
-  .stage-status {
-    grid-area: detail;
-    justify-self: start;
-    margin: 0;
-  }
-}
-@media (min-width: 521px) and (max-height: 550px) {
-  .stage-option {
-    min-height: 44px;
-    padding: 5px 8px;
-    row-gap: 1px;
-  }
-  .stage-mark svg {
-    width: 20px;
-    height: 20px;
-  }
-  .stage-status.is-record {
-    font-size: 13px;
-  }
-}
-@media (max-width: 360px) {
-  .stage-option {
-    column-gap: 8px;
-    padding-inline: 8px;
-  }
-  .stage-copy strong {
-    font-size: 14px;
-    letter-spacing: 0.01em;
-    overflow-wrap: anywhere;
-  }
-  /* A cleared stage's best time is always 15:00 or more; keep it inside half the width. */
-  .stage-status.is-record {
-    gap: 2px;
-    font-size: 13px;
-    letter-spacing: 0.02em;
-  }
-  .stage-status svg {
-    width: 12px;
-    height: 12px;
-    flex-basis: 12px;
-  }
-  #intro .menu-actions .menu-button {
-    gap: 6px;
-    padding: 8px 6px;
-    font-size: 16px;
-    letter-spacing: 0;
-  }
-}
-@media (min-width: 760px) and (max-height: 550px) {
-  .menu-shell:not(.is-submenu) .menu-home {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  }
-}
-@media (max-width: 520px) and (max-height: 600px) {
-  .menu-shell {
-    gap: 10px;
-  }
-  .menu-home {
-    gap: 8px;
-  }
-}
-/* Short desktops fit the two extra entries by tightening spacing, not by dropping controls. */
-@media (min-width: 521px) and (min-height: 551px) and (max-height: 800px) {
-  .menu-shell:not(.is-submenu) {
-    gap: 10px;
-  }
-}
-@media (min-width: 521px) and (min-height: 721px) and (max-height: 800px) {
-  #intro .menu-actions .menu-button {
-    min-height: 45px;
-    padding-block: 6px;
-  }
-  #intro .menu-actions .menu-play {
-    min-height: 52px;
-  }
-}
-@media (min-width: 521px) and (min-height: 551px) and (max-height: 720px) {
-  /* A wider shell pairs the secondary actions, as on phones and short landscape. */
-  .menu-shell:not(.is-submenu) {
-    width: min(760px, 100%);
-  }
-  .menu-shell:not(.is-submenu) .menu-home {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  }
-  .menu-actions {
-    grid-template-columns: 1fr 1fr;
-  }
-  .menu-actions #start,
-  .menu-actions #new-run,
-  .menu-actions #menu-daily,
-  .menu-actions #menu-help:last-child {
-    grid-column: 1 / -1;
-  }
-  .menu-home.is-resumable .menu-actions #start,
-  .menu-home.is-resumable .menu-actions #new-run {
-    grid-column: auto;
-  }
-  #intro .menu-actions .menu-button {
-    gap: 10px;
-    padding-inline: 12px;
-    font-size: 19px;
-    letter-spacing: 0.03em;
-  }
-  #intro .menu-actions .menu-play {
-    font-size: 24px;
-  }
-  #intro .menu-shell:not(.is-submenu) .intro-note {
-    display: none;
-  }
-  #intro .menu-brand h2 {
-    margin: 8px 0 6px;
-  }
-  #intro .menu-brand p {
-    margin-top: 8px;
-  }
-  .stage-option {
-    min-height: 48px;
-    padding-block: 5px;
-  }
-}
-@media (min-width: 521px) and (max-height: 360px), (max-width: 360px) and (max-height: 600px) {
-  /* The slogan yields to the stage picker and its unlock hint. */
-  .menu-shell:not(.is-submenu) .menu-eyebrow {
     display: none;
   }
 }

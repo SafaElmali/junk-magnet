@@ -1,6 +1,6 @@
 import { FieldControls } from "./field-controls";
 import { setDroneMode, DRONE_MODES, type DroneMode } from "./drone";
-import { specializationCopy, specializationHeading } from "./specialization-ui";
+import { specializationHeading } from "./specialization-ui";
 import type { SpecializationId } from "./specializations";
 import { GameAudio } from "./audio";
 import { CoopClient } from "./coop-client";
@@ -86,6 +86,10 @@ import {
   setLanguage,
   bindStaticTranslations,
 } from "./i18n";
+import "./depot.css";
+import "./chase-hud.css";
+import { ChaseHUD } from "./chase-hud";
+import { orbitKeys, toWorld } from "./chase";
 import { YardScene } from "./scene";
 import {
   createState,
@@ -153,7 +157,7 @@ app.innerHTML = `
  <div class="load-state" id="loading" role="status" aria-live="polite">${loadingMarkup}</div>
  <div class="intro hidden" id="intro">${menuMarkup}</div>
  <div class="touch-stick hidden" id="touch-stick" aria-label="Movement joystick"><div></div></div>
- <div class="modal-backdrop hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-card"><div class="pause-heading pause-only"><span class="pause-location">${svg("magnet")}<span>THE SCRAPYARD</span></span><span class="pause-badge">${svg("pause")}</span></div><h2 id="modal-title">Taking a breather.</h2><p id="modal-copy"></p><div class="pause-summary pause-only"><div><span>SHIFT TIME</span><strong id="pause-time">00:00</strong></div><div><span>LEVEL REACHED</span><strong id="pause-level">1</strong></div><div><span>JUNK RECYCLED</span><strong id="pause-kills">0</strong></div></div><div id="help-content" class="hidden"><dl><div><dt>Move</dt><dd>WASD / arrow keys, or drag anywhere in the yard.</dd></div><div><dt>Collect</dt><dd>Get near silver scrap. It joins your orbit and attacks automatically.</dd></div><div><dt>Attack</dt><dd>Scrap fires at the nearest enemy automatically. Collect wreckage to reload.</dd></div><div><dt>Upgrade</dt><dd>Collect blue energy. Each level pauses the yard: choose one of three abilities with a tap or keys 1–3.</dd></div><div><dt>Recover</dt><dd>Your automatic pulse keeps firing when the orbit is empty. Collect wreckage to rebuild.</dd></div></dl><nav class="help-pages" aria-label="Help pages"><button id="help-previous" class="menu-back" aria-label="Previous step">${svg("arrow")}</button><span id="help-page"></span><button id="help-next" class="menu-back" aria-label="Next step">${svg("arrow")}</button></nav></div><div class="pause-actions"><button class="primary-btn" id="resume"><span id="resume-label">CONTINUE</span><span id="resume-icon">${svg("play")}</span></button><button class="text-btn" id="restart">${svg("reset")}<span>NEW RUN</span></button><button id="pause-menu" class="text-btn">${svg("home")}<span>MAIN MENU</span></button></div></div></div>
+ <div class="modal-backdrop hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-card"><div class="pause-heading pause-only"><span class="pause-location">${svg("magnet")}<span>THE SCRAPYARD</span></span><span class="pause-badge">${svg("pause")}</span></div><h2 id="modal-title">Taking a breather.</h2><p id="modal-copy"></p><div class="pause-summary pause-only"><div><span>SHIFT TIME</span><strong id="pause-time">00:00</strong></div><div><span>LEVEL REACHED</span><strong id="pause-level">1</strong></div><div><span>JUNK RECYCLED</span><strong id="pause-kills">0</strong></div></div><div id="help-content" class="hidden"><dl><div><dt>Move</dt><dd>Move with WASD, arrows or touch. Dash with Space or the Dash button. Drag the mouse or a second finger to aim the camera.<span class="camera-keys"><span><kbd>J</kbd><kbd>L</kbd> Turn</span><span><kbd>I</kbd><kbd>K</kbd> Tilt</span><span><kbd>C</kbd> Switch view</span></span></dd></div><div><dt>Collect</dt><dd>Get near silver scrap. It joins your orbit and attacks automatically.</dd></div><div><dt>Attack</dt><dd>Scrap fires at the nearest enemy automatically. Collect wreckage to reload.</dd></div><div><dt>Upgrade</dt><dd>Collect blue energy. Each level pauses the yard: choose one of three abilities with a tap or keys 1–3.</dd></div><div><dt>Recover</dt><dd>Your automatic pulse keeps firing when the orbit is empty. Collect wreckage to rebuild.</dd></div></dl><nav class="help-pages" aria-label="Help pages"><button id="help-previous" class="menu-back" aria-label="Previous step">${svg("arrow")}</button><span id="help-page"></span><button id="help-next" class="menu-back" aria-label="Next step">${svg("arrow")}</button></nav></div><div class="pause-actions"><button class="primary-btn" id="resume"><span id="resume-label">CONTINUE</span><span id="resume-icon">${svg("play")}</span></button><button class="text-btn" id="restart">${svg("reset")}<span>NEW RUN</span></button><button id="pause-menu" class="text-btn">${svg("home")}<span>MAIN MENU</span></button></div></div></div>
  <div class="upgrade hidden" id="upgrade" role="dialog" aria-modal="true" aria-labelledby="upgrade-title"><div class="upgrade-sheet"><header class="upgrade-heading"><span class="upgrade-emblem" aria-hidden="true">${svg("bolt")}</span><div><h2 id="upgrade-title">Level up</h2><p id="upgrade-copy" aria-live="polite">Level 2 · Pick one upgrade. The yard is paused.</p></div></header><div id="upgrade-choices" class="upgrade-choices"></div><div id="upgrade-tools" class="upgrade-tools hidden" role="group" aria-label="Level-up tools"></div><p class="upgrade-note" id="upgrade-note">Choose with 1, 2, or 3 · Your other abilities keep their upgrades.</p></div></div>
  <div class="result hidden" id="result" role="dialog" aria-modal="true" aria-labelledby="result-title"><div class="modal-card">
  <header class="result-heading"><div class="result-stamp">${svg("magnet")}<span id="result-stamp">BACK TO THE WORKSHOP</span></div><span class="result-unit">SCRAP-01</span></header>
@@ -182,6 +186,8 @@ let s = createState(getRunConfig()),
   lastFocus: HTMLElement | null = null;
 let runId = crypto.randomUUID();
 let frameRequest: number | undefined;
+let preview = getRunConfig();
+let dashQueued = false;
 function requestFrame() {
   if (!loaded || document.hidden || frameRequest !== undefined) return;
   frameRequest = requestAnimationFrame(loop);
@@ -580,9 +586,25 @@ window.addEventListener("keydown", (e) => {
     }
     return;
   }
+  if (e.code === "Space" && !coop.active && s.phase === "playing" && !target.closest("button")) {
+    e.preventDefault();
+    if (!e.repeat) dashQueued = true;
+    return;
+  }
   if (e.code === "KeyQ" && !e.repeat && s.phase === "playing" && !coop.controlsBlocked) {
     e.preventDefault();
     changeDrone(DRONE_MODES[(DRONE_MODES.indexOf(s.drone.mode) + 1) % DRONE_MODES.length]);
+    return;
+  }
+  if (e.code === "KeyC" || orbitKeys.includes(e.code)) {
+    if (s.phase !== "playing" || coop.controlsBlocked || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    e.preventDefault();
+    if (e.code === "KeyC") scene.camera.cycleView();
+    else {
+      // A short tap can start and end between two animation frames.
+      scene.camera.turnWithKeys(new Set([e.code]), 1 / 60);
+      keys.add(e.code);
+    }
     return;
   }
   const isButton = target.tagName === "BUTTON";
@@ -660,6 +682,29 @@ let joystickId: number | null = null,
   joystickCenter = { x: 0, y: 0 };
 const joy = el("touch-stick");
 const arena = el("yard");
+const chaseHUD = new ChaseHUD(arena, () => {
+  if (s.phase === "playing" && !coop.active && !buildInspector.isOpen) dashQueued = true;
+});
+let orbitPointer: number | undefined;
+let orbitX = 0;
+let orbitY = 0;
+arena.addEventListener("pointerdown", (event) => {
+  if (s.phase !== "playing" || event.button !== 0 || event.target !== scene?.renderer.domElement ||
+    (event.pointerType === "touch" && joystickId === null)) return;
+  orbitPointer = event.pointerId;
+  orbitX = event.clientX;
+  orbitY = event.clientY;
+  arena.setPointerCapture(event.pointerId);
+});
+arena.addEventListener("pointermove", (event) => {
+  if (event.pointerId !== orbitPointer || s.phase !== "playing") return;
+  scene.camera.orbit(event.clientX - orbitX, event.clientY - orbitY);
+  orbitX = event.clientX;
+  orbitY = event.clientY;
+});
+arena.addEventListener("lostpointercapture", (event) => {
+  if (event.pointerId === orbitPointer) orbitPointer = undefined;
+});
 arena.addEventListener("pointerdown", (e) => {
   if (
     s.phase !== "playing" ||
@@ -998,6 +1043,7 @@ function renderExpansionHUD() {
 function changeDrone(mode: DroneMode) {
   if (coop.active) coop.droneMode(mode);
   else setDroneMode(s, mode);
+  if (!el("drone-controls").matches(":has(:focus-visible)")) arena.focus({ preventScroll: true });
 }
 let shownGoal = "",
   shownRevives = "",
@@ -1069,6 +1115,8 @@ const revivesLeft = (count: number) =>
       : t("No revives left");
 let shownVitals = "";
 function hud() {
+  if (s.phase === "playing" && !app.classList.contains("in-menu"))
+    chaseHUD.update(s, scene.camera.heading, !coop.active);
   fieldControls.update(s, s.phase === "playing" && !app.classList.contains("in-menu") && !coop.controlsBlocked);
   renderOpeningGuide();
   renderExpansionHUD();
@@ -1247,9 +1295,18 @@ function renderResult() {
 }
 function loop(now: number) {
   frameRequest = undefined;
+  const inMenu = app.classList.contains("in-menu");
+  const animatePreview = inMenu && menu.isHome() && !scene.reduced;
+  // Keep the depot machinery running at roughly 30 fps while the home screen is visible.
+  if (animatePreview && !coop.active && last && now - last < 32) {
+    requestFrame();
+    return;
+  }
   const dt = last === 0 ? 0 : Math.min(0.05, (now - last) / 1000);
   last = now;
-  const m = {
+  if (s.phase === "playing" && !coop.controlsBlocked && !buildInspector.isOpen && !adPlaying())
+    scene.camera.turnWithKeys(keys, dt);
+  const m = toWorld({
     x:
       Number(keys.has("KeyD") || keys.has("ArrowRight")) -
       Number(keys.has("KeyA") || keys.has("ArrowLeft")) +
@@ -1258,9 +1315,10 @@ function loop(now: number) {
       Number(keys.has("KeyS") || keys.has("ArrowDown")) -
       Number(keys.has("KeyW") || keys.has("ArrowUp")) +
       stick.z,
-  };
+  }, scene.camera.heading);
   if (coop.active) coop.input(buildInspector.isOpen ? { x: 0, z: 0 } : m, now);
-  else update(s, dt, m);
+  else update(s, dt, m, { dash: dashQueued });
+  dashQueued = false;
   runAnalytics.observe(s);
   gameAudio.sync(s, app.classList.contains("in-menu"));
   if (s.events.length) {
@@ -1268,11 +1326,15 @@ function loop(now: number) {
     gameAudio.events(s.events, s.player);
     s.events = [];
   }
-  scene.renderPartner(coop.active ? coop.partner : null, dt);
-  scene.render(
-    coop.active ? coop.presentation(s, dt) : s,
-    s.phase === "playing" ? dt : 0,
-  );
+  if (inMenu) {
+    scene.renderDepot(preview, scene.reduced ? 0 : dt);
+  } else {
+    scene.renderPartner(coop.active ? coop.partner : null, dt);
+    scene.render(
+      coop.active ? coop.presentation(s, dt) : s,
+      s.phase === "playing" ? dt : 0,
+    );
+  }
   hud();
   setCrazyGamesPlaying(
     s.phase === "playing" && !app.classList.contains("in-menu"),
@@ -1286,7 +1348,7 @@ function loop(now: number) {
     persistRun();
   // Static solo scenes need another frame only after an explicit change.
   // Co-op keeps presenting network updates while its local menu is open.
-  if (coop.active || s.phase === "playing") requestFrame();
+  if (coop.active || s.phase === "playing" || animatePreview) requestFrame();
   else last = 0;
 }
 async function boot() {
@@ -1369,6 +1431,7 @@ async function boot() {
           player: { ...s.player },
           aim: { ...s.aim },
           facing: { ...s.facing },
+          dash: s.dash && { ...s.dash, hitIds: [...s.dash.hitIds] },
           level: s.level,
           xp: s.xp,
           xpNeeded: s.xpNeeded,
@@ -1501,6 +1564,10 @@ function chooseQuality(next: GraphicsQuality) {
 }
 el("language").addEventListener("click", toggleLanguage);
 const menu = setupMenu({
+  preview: () => {
+    preview = getRunConfig();
+    requestFrame();
+  },
   start,
   daily: startDaily,
   // The home NEW RUN starts a normal run; the Daily Shift has its own entry.

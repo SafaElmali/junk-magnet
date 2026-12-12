@@ -118,8 +118,8 @@ export const locales: Record<string, Record<string, string>> = {
     "Choose upgrades. Survive the swarm.":
       "Wähle Verbesserungen. Überlebe den Schwarm.",
     "LET’S MAKE A MESS": "ZEIT FÜR CHAOS",
-    "Move with WASD or arrows · Attacks are automatic":
-      "WASD oder Pfeiltasten zum Bewegen · Automatische Angriffe",
+    "WASD Move · IJKL Camera · C View":
+      "WASD Bewegen · IJKL Kamera · C Ansicht",
     "SCRAP ORBIT": "SCHROTTORBIT",
     "Your orbit attacks automatically. Get close to loose scrap.":
       "Dein Orbit greift automatisch an. Nähere dich losem Schrott.",
@@ -133,8 +133,11 @@ export const locales: Record<string, Record<string, string>> = {
     "AUTO ATTACK": "AUTOMATISCHER ANGRIFF",
     Upgrade: "Verbessern",
     Recover: "Erholen",
-    "WASD / arrow keys, or drag anywhere in the yard.":
-      "WASD / Pfeiltasten oder ziehe an einer beliebigen Stelle im Spielfeld.",
+    "Move with WASD, arrows or touch. Dash with Space or the Dash button. Drag the mouse or a second finger to aim the camera.":
+      "Mit WASD, Pfeiltasten oder per Touch bewegen. Schub mit Leertaste oder Schub-Taste. Für die Kamera mit der Maus oder einem zweiten Finger ziehen.",
+    Turn: "Drehen",
+    Tilt: "Neigen",
+    "Switch view": "Ansicht",
     "Get near silver scrap. It joins your orbit and attacks automatically.":
       "Nähere dich silbernem Schrott. Er schließt sich deinem Orbit an und greift automatisch an.",
     "Scrap fires at the nearest enemy automatically. Collect wreckage to reload.":
@@ -367,8 +370,8 @@ export const locales: Record<string, Record<string, string>> = {
     "Choose upgrades. Survive the swarm.":
       "Choisis des améliorations. Survis à la horde.",
     "LET’S MAKE A MESS": "C'EST PARTI",
-    "Move with WASD or arrows · Attacks are automatic":
-      "Déplace-toi avec WASD ou les flèches · Attaques automatiques",
+    "WASD Move · IJKL Camera · C View":
+      "WASD Bouger · IJKL Caméra · C Vue",
     "SCRAP ORBIT": "ORBITE DE FERRAILLE",
     "Your orbit attacks automatically. Get close to loose scrap.":
       "Ton orbite attaque automatiquement. Approche-toi de la ferraille.",
@@ -382,8 +385,11 @@ export const locales: Record<string, Record<string, string>> = {
     "AUTO ATTACK": "ATTAQUE AUTOMATIQUE",
     Upgrade: "Améliorer",
     Recover: "Récupérer",
-    "WASD / arrow keys, or drag anywhere in the yard.":
-      "Utilise WASD / les flèches, ou fais glisser ton doigt sur le terrain.",
+    "Move with WASD, arrows or touch. Dash with Space or the Dash button. Drag the mouse or a second finger to aim the camera.":
+      "Avance avec WASD, les flèches ou au toucher. Utilise Espace ou Ruée pour foncer. Oriente la caméra avec la souris ou un second doigt.",
+    Turn: "Tourner",
+    Tilt: "Incliner",
+    "Switch view": "Vue",
     "Get near silver scrap. It joins your orbit and attacks automatically.":
       "Approche-toi de la ferraille argentée. Elle rejoint ton orbite et attaque automatiquement.",
     "Scrap fires at the nearest enemy automatically. Collect wreckage to reload.":
@@ -614,8 +620,8 @@ export const locales: Record<string, Record<string, string>> = {
     "Choose upgrades. Survive the swarm.":
       "Elige mejoras. Sobrevive a la horda.",
     "LET’S MAKE A MESS": "VAMOS A LIARLA",
-    "Move with WASD or arrows · Attacks are automatic":
-      "Muévete con WASD o flechas · Ataques automáticos",
+    "WASD Move · IJKL Camera · C View":
+      "WASD Mover · IJKL Cámara · C Vista",
     "SCRAP ORBIT": "ÓRBITA DE CHATARRA",
     "Your orbit attacks automatically. Get close to loose scrap.":
       "Tu órbita ataca automáticamente. Acércate a la chatarra.",
@@ -629,8 +635,11 @@ export const locales: Record<string, Record<string, string>> = {
     "AUTO ATTACK": "ATAQUE AUTOMÁTICO",
     Upgrade: "Mejorar",
     Recover: "Recuperarse",
-    "WASD / arrow keys, or drag anywhere in the yard.":
-      "Usa WASD / flechas o arrastra en cualquier punto del terreno.",
+    "Move with WASD, arrows or touch. Dash with Space or the Dash button. Drag the mouse or a second finger to aim the camera.":
+      "Muévete con WASD, las flechas o el dedo. Acelera con Espacio o Impulso. Mueve la cámara arrastrando el ratón o un segundo dedo.",
+    Turn: "Girar",
+    Tilt: "Inclinar",
+    "Switch view": "Vista",
     "Get near silver scrap. It joins your orbit and attacks automatically.":
       "Acércate a la chatarra plateada. Se une a tu órbita y ataca automáticamente.",
     "Scrap fires at the nearest enemy automatically. Collect wreckage to reload.":
@@ -862,8 +871,8 @@ export const locales: Record<string, Record<string, string>> = {
     "Choose upgrades. Survive the swarm.":
       "Escolha melhorias. Sobreviva à horda.",
     "LET’S MAKE A MESS": "VAMOS COMEÇAR",
-    "Move with WASD or arrows · Attacks are automatic":
-      "Mova-se com WASD ou setas · Ataques automáticos",
+    "WASD Move · IJKL Camera · C View":
+      "WASD Mover · IJKL Câmera · C Visão",
     "SCRAP ORBIT": "ÓRBITA DE SUCATA",
     "Your orbit attacks automatically. Get close to loose scrap.":
       "Sua órbita ataca automaticamente. Aproxime-se da sucata.",
@@ -877,8 +886,11 @@ export const locales: Record<string, Record<string, string>> = {
     "AUTO ATTACK": "ATAQUE AUTOMÁTICO",
     Upgrade: "Melhorar",
     Recover: "Recuperar",
-    "WASD / arrow keys, or drag anywhere in the yard.":
-      "Use WASD / setas ou arraste em qualquer ponto do terreno.",
+    "Move with WASD, arrows or touch. Dash with Space or the Dash button. Drag the mouse or a second finger to aim the camera.":
+      "Mova-se com WASD, setas ou toque. Use Espaço ou Arrancada para acelerar. Arraste o mouse ou um segundo dedo para mover a câmera.",
+    Turn: "Girar",
+    Tilt: "Inclinar",
+    "Switch view": "Visão",
     "Get near silver scrap. It joins your orbit and attacks automatically.":
       "Aproxime-se da sucata prateada. Ela entra na sua órbita e ataca automaticamente.",
     "Scrap fires at the nearest enemy automatically. Collect wreckage to reload.":
